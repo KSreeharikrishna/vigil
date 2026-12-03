@@ -34,6 +34,9 @@ class Settings(BaseSettings):
 
     # Local demo helpers. Never enable these on a public server.
     dev_login: bool = False
+    # When set, demo sign-in also requires this passcode. Use it whenever a demo server is
+    # reachable from the internet (for example through an ngrok tunnel).
+    dev_login_passcode: str = ""
     demo_billing: bool = False
 
     # Stripe (test mode keys start with sk_test_ / whsec_)

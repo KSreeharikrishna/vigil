@@ -64,6 +64,7 @@ def upsert_user(db: Session, sub: str, email: str, name: str, picture: str) -> U
 def auth_config():
     s = get_settings()
     return {"google": s.google_enabled, "dev_login": s.dev_login,
+            "dev_login_passcode": bool(s.dev_login and s.dev_login_passcode),
             "stripe": s.stripe_enabled, "demo_billing": s.demo_billing}
 
 
@@ -155,13 +156,17 @@ def exchange(body: ExchangeIn, db: Session = Depends(get_db)):
 class DevLoginIn(BaseModel):
     email: EmailStr
     name: str = ""
+    passcode: str = ""
 
 
 @router.post("/auth/dev-login")
 def dev_login(body: DevLoginIn, response: Response, db: Session = Depends(get_db)):
     """Local demo sign-in without Google. Only exists when VIGIL_DEV_LOGIN=1."""
-    if not get_settings().dev_login:
+    s = get_settings()
+    if not s.dev_login:
         raise HTTPException(404)
+    if s.dev_login_passcode and not secrets.compare_digest(body.passcode, s.dev_login_passcode):
+        raise HTTPException(403, "Wrong demo passcode")
     email = body.email.lower()
     user = upsert_user(db, f"dev:{email}", email, body.name, "")
     token = create_session_token(user.id)

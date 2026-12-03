@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { Avatar, Card, s } from '../../components/ui'
-import { getBaseUrl } from '../../lib/api'
+import { api, getBaseUrl } from '../../lib/api'
 import { useSession } from '../../lib/session'
 import { colors } from '../../lib/theme'
 
@@ -13,7 +13,7 @@ export default function More() {
     { icon: 'film-outline', label: 'Recordings', sub: 'Play back recorded footage', onPress: () => router.push('/recordings') },
     { icon: 'people-outline', label: 'People', sub: 'Enrolled faces and their zones', onPress: () => router.push('/people') },
     { icon: 'phone-portrait-outline', label: 'Use this phone as a camera', sub: 'Opens the camera page; pair it with a code', onPress: () => WebBrowser.openBrowserAsync(`${getBaseUrl()}/camera`) },
-    { icon: 'globe-outline', label: 'Open the website', sub: 'Manage cameras, zones, people and billing', onPress: () => WebBrowser.openBrowserAsync(`${getBaseUrl()}/app`) },
+    { icon: 'globe-outline', label: 'Open the website', sub: 'Manage cameras, zones and people', onPress: () => WebBrowser.openBrowserAsync(`${getBaseUrl()}/app`) },
   ]
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 700, width: '100%', alignSelf: 'center' }}>
@@ -46,7 +46,31 @@ export default function More() {
         <Ionicons name="log-out-outline" size={18} color={colors.red} />
         <Text style={{ color: colors.red, fontWeight: '600' }}>Sign out</Text>
       </Pressable>
+      <Pressable
+        onPress={() => {
+          const go = async () => {
+            await api.del('/api/me')
+            await signOut()
+          }
+          const msg = 'This permanently deletes your account, cameras, enrolled faces, logs and recordings, and cancels your subscription.'
+          if (Platform.OS === 'web') {
+            if (globalThis.confirm?.(msg)) go()
+          } else {
+            Alert.alert('Delete account?', msg, [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Delete', style: 'destructive', onPress: go },
+            ])
+          }
+        }}
+        style={[s.row, { justifyContent: 'center' }]}
+      >
+        <Text style={{ color: colors.faint, fontSize: 13 }}>Delete account</Text>
+      </Pressable>
       <Text style={{ color: colors.faint, textAlign: 'center', fontSize: 12 }}>Connected to {getBaseUrl()}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
+        <Text onPress={() => WebBrowser.openBrowserAsync(`${getBaseUrl()}/privacy`)} style={{ color: colors.faint, fontSize: 12, textDecorationLine: 'underline' }}>Privacy</Text>
+        <Text onPress={() => WebBrowser.openBrowserAsync(`${getBaseUrl()}/terms`)} style={{ color: colors.faint, fontSize: 12, textDecorationLine: 'underline' }}>Terms</Text>
+      </View>
     </ScrollView>
   )
 }

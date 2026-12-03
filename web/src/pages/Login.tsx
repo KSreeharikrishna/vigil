@@ -19,6 +19,7 @@ export default function Login() {
   const { data: cfg } = useFetch<AuthConfig>('/api/auth/config')
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
+  const [passcode, setPasscode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(errors[params.get('error') ?? ''] ?? (params.get('error') ? 'Sign-in failed.' : ''))
   const next = params.get('next') || '/app'
@@ -32,7 +33,7 @@ export default function Login() {
     setBusy(true)
     setError('')
     try {
-      await api.post('/api/auth/dev-login', { email, name })
+      await api.post('/api/auth/dev-login', { email, name, passcode })
       await refresh()
     } catch (err) {
       setError((err as Error).message)
@@ -72,6 +73,7 @@ export default function Login() {
                 <form onSubmit={devLogin} className="space-y-3">
                   <input className="input" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
                   <input className="input" placeholder="Your name (optional)" value={name} onChange={(e) => setName(e.target.value)} />
+                  {cfg.dev_login_passcode && <input className="input" type="password" required placeholder="Demo passcode" value={passcode} onChange={(e) => setPasscode(e.target.value)} />}
                   <Button type="submit" variant="secondary" className="w-full" loading={busy}>
                     Demo sign-in
                   </Button>
@@ -80,7 +82,7 @@ export default function Login() {
             )}
           </div>
         </div>
-        <p className="mt-6 text-center text-xs text-slate-500">By continuing you agree to use Vigil only where you have the right to record, and to enrol people only with their consent.</p>
+        <p className="mt-6 text-center text-xs text-slate-500">By continuing you agree to the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>: use Vigil only where you have the right to record, and enrol people only with their consent.</p>
       </div>
     </div>
   )

@@ -8,7 +8,10 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.vigil.app"
+      "bundleIdentifier": "com.ksreeharikrishna.vigil",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,11 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.vigil.app"
+      "package": "com.ksreeharikrishna.vigil",
+      "permissions": [],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -37,6 +44,7 @@
     },
     "extra": {
       "apiUrl": ""
-    }
+    },
+    "description": "See your cameras live, get intruder alerts and check who came and went."
   }
 }

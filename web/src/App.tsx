@@ -4,6 +4,7 @@ import { AppLayout } from './components/Layout'
 import { Loading } from './components/ui'
 import { AuthProvider, EventsProvider, useAuth } from './lib/state'
 import Landing from './pages/Landing'
+import { Privacy, Terms } from './pages/Legal'
 import Login from './pages/Login'
 
 const Overview = lazy(() => import('./pages/Overview'))
@@ -35,6 +36,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             <Route path="/camera" element={<Agent />} />
             <Route
               path="/app"

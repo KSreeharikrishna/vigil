@@ -20,7 +20,7 @@ vigil/
 └── docs/     ARCHITECTURE.md
 ```
 
-How the pieces fit together, and the privacy and security model, are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+How the pieces fit together, and the privacy and security model: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Putting it online (ngrok from your computer, or an always-on server): [docs/HOSTING.md](docs/HOSTING.md). Publishing the app: [docs/APP_STORES.md](docs/APP_STORES.md).
 
 ## Run it locally (demo mode, about 5 minutes)
 
@@ -75,7 +75,7 @@ On the sign-in screen, enter the server address (your https tunnel URL, or `http
 
 The app has Overview, Live (all cameras, with recognition boxes), Entry log, Alerts (with in-app banners as they happen), Recordings, People, and a shortcut that opens the camera page so the phone itself becomes a camera. Layouts adapt from phones to tablets.
 
-Store builds: `npx eas-cli@latest build -p android|ios` (needs an Expo account). The bundle id is `com.vigil.app` in `app.json`; change it to your own.
+Store builds and publishing to Google Play and the App Store: see [docs/APP_STORES.md](docs/APP_STORES.md).
 
 ## What you need to provide for production
 

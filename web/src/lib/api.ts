@@ -108,7 +108,7 @@ export type Plan = {
   retention_days: number
   features: string[]
 }
-export type AuthConfig = { google: boolean; dev_login: boolean; stripe: boolean; demo_billing: boolean }
+export type AuthConfig = { google: boolean; dev_login: boolean; dev_login_passcode: boolean; stripe: boolean; demo_billing: boolean }
 
 export class ApiError extends Error {
   status: number

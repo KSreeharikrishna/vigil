@@ -52,7 +52,7 @@ export type Overview = {
   present: Present[]
   recent_alerts: Alert[]
 }
-export type AuthConfig = { google: boolean; dev_login: boolean }
+export type AuthConfig = { google: boolean; dev_login: boolean; dev_login_passcode?: boolean }
 
 // --- storage (SecureStore on device, localStorage on web) -------------------------------
 
@@ -119,6 +119,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   get: <T>(p: string) => request<T>('GET', p),
   post: <T>(p: string, b: unknown = {}) => request<T>('POST', p, b),
+  del: <T>(p: string) => request<T>('DELETE', p),
 }
 
 /** Signed media links from the API are relative; make them absolute for Image/Video. */

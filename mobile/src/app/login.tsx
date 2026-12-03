@@ -16,6 +16,7 @@ export default function Login() {
   const [server, setServer] = useState(getBaseUrl())
   const [cfg, setCfg] = useState<AuthConfig | null>(null)
   const [email, setEmail] = useState('')
+  const [passcode, setPasscode] = useState('')
   const [busy, setBusy] = useState<'google' | 'dev' | null>(null)
   const [error, setError] = useState('')
 
@@ -59,7 +60,7 @@ export default function Login() {
     setBusy('dev')
     setError('')
     try {
-      const r = await api.post<{ token: string }>('/api/auth/dev-login', { email })
+      const r = await api.post<{ token: string }>('/api/auth/dev-login', { email, passcode })
       await signIn(r.token)
     } catch (e) {
       setError((e as Error).message)
@@ -94,6 +95,7 @@ export default function Login() {
                     <View style={{ gap: 10, marginTop: 4 }}>
                       <Text style={{ color: colors.faint, fontSize: 12, textAlign: 'center' }}>local demo only</Text>
                       <TextInput style={s.input} value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={colors.faint} autoCapitalize="none" keyboardType="email-address" />
+                      {cfg.dev_login_passcode && <TextInput style={s.input} value={passcode} onChangeText={setPasscode} placeholder="Demo passcode" placeholderTextColor={colors.faint} secureTextEntry autoCapitalize="none" />}
                       <Button title="Demo sign-in" variant="secondary" onPress={dev} loading={busy === 'dev'} disabled={!email.includes('@')} />
                     </View>
                   )}

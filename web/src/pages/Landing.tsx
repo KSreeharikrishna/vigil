@@ -109,7 +109,11 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-white/[0.06] py-8 text-center text-sm text-slate-500">© {new Date().getFullYear()} Vigil</footer>
+      <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-white/[0.06] py-8 text-sm text-slate-500">
+        <span>© {new Date().getFullYear()} Vigil</span>
+        <Link to="/privacy" className="hover:text-slate-300">Privacy</Link>
+        <Link to="/terms" className="hover:text-slate-300">Terms</Link>
+      </footer>
     </div>
   )
 }

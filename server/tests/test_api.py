@@ -333,3 +333,15 @@ def test_stripe_webhook_updates_subscription(app, monkeypatch):
     assert r.status_code == 200, r.text
     me = c.get("/api/me").json()
     assert me["plan"] == "pro" and me["subscribed"] and me["current_period_end"].startswith("2030")
+
+
+def test_demo_passcode(app, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setenv("VIGIL_DEV_LOGIN_PASSCODE", "open-sesame")
+    get_settings.cache_clear()
+    c = TestClient(app)
+    assert c.get("/api/auth/config").json()["dev_login_passcode"] is True
+    assert c.post("/api/auth/dev-login", json={"email": "x@example.com"}).status_code == 403
+    r = c.post("/api/auth/dev-login", json={"email": "x@example.com", "passcode": "open-sesame"})
+    assert r.status_code == 200
