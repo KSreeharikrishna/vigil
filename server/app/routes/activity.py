@@ -15,7 +15,8 @@ from ..db import Alert, Camera, Person, Recording, User, Visit, get_db, utcnow
 from ..hub import hub
 from ..recognition import recognizer
 from ..security import check_media_sig, subscribed_user
-from ..tenancy import camera_names, owned, zone_names
+from ..security import media_url
+from ..tenancy import camera_names, owned, person_photos, zone_names
 from .serializers import alert_out, iso, recording_out, visit_out
 
 router = APIRouter(prefix="/api", tags=["activity"])
@@ -66,8 +67,8 @@ def list_visits(
 ):
     q = _visits_query(db, user, start, end, person_id, zone_id, camera_id, status)
     total = q.count()
-    zones, cams = zone_names(db, user), camera_names(db, user)
-    items = [visit_out(v, zones, cams) for v in q.offset(offset).limit(limit).all()]
+    zones, cams, photos = zone_names(db, user), camera_names(db, user), person_photos(db, user)
+    items = [visit_out(v, zones, cams, photos) for v in q.offset(offset).limit(limit).all()]
     return {"total": total, "items": items}
 
 
@@ -123,7 +124,7 @@ def ack_all(user: User = Depends(subscribed_user), db: Session = Depends(get_db)
 
 @router.get("/recordings")
 def list_recordings(camera_id: int | None = None, day: str | None = None,
-                    limit: int = Query(200, ge=1, le=1000), user: User = Depends(subscribed_user),
+                    start: str | None = None, end: str | None = None, limit: int = Query(200, ge=1, le=1000), user: User = Depends(subscribed_user),
                     db: Session = Depends(get_db)):
     q = db.query(Recording).filter(Recording.owner_id == user.id)
     if camera_id is not None:
@@ -134,6 +135,10 @@ def list_recordings(camera_id: int | None = None, day: str | None = None,
         except ValueError:
             raise HTTPException(400, "day must be YYYY-MM-DD") from None
         q = q.filter(Recording.started_at >= d0, Recording.started_at < d0 + timedelta(days=1))
+    if start:
+        q = q.filter(Recording.started_at >= _parse_dt(start))
+    if end:
+        q = q.filter(Recording.started_at < _parse_dt(end))
     cams = camera_names(db, user)
     return [recording_out(r, cams) for r in q.order_by(Recording.started_at.desc()).limit(limit)]
 
@@ -154,7 +159,9 @@ def overview(user: User = Depends(subscribed_user), db: Session = Depends(get_db
     zones, cam_names = zone_names(db, user), {c.id: c.name for c in cams}
     visits_24h = db.query(Visit).filter(Visit.owner_id == user.id, Visit.entered_at >= since)
     present = recognizer.present(user.id)
+    photos = person_photos(db, user)
     for p in present:
+        p["photo_url"] = media_url(user.id, photos.get(p["person_id"])) if p["person_id"] else None
         p["zone_name"] = zones.get(p["zone_id"])
         p["camera_name"] = cam_names.get(p["camera_id"])
     recent = (db.query(Alert).filter(Alert.owner_id == user.id)

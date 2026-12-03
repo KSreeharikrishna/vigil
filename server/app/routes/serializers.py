@@ -46,8 +46,10 @@ def person_out(p: Person) -> dict:
     }
 
 
-def visit_out(v: Visit, zones: dict[int, str] | None = None, cams: dict[int, str] | None = None) -> dict:
+def visit_out(v: Visit, zones: dict[int, str] | None = None, cams: dict[int, str] | None = None,
+              photos: dict[int, str | None] | None = None) -> dict:
     return {
+        "person_photo_url": media_url(v.owner_id, (photos or {}).get(v.person_id)) if v.person_id else None,
         "id": v.id, "person_id": v.person_id, "label": v.label, "zone_id": v.zone_id,
         "zone_name": (zones or {}).get(v.zone_id), "camera_id": v.camera_id,
         "camera_name": (cams or {}).get(v.camera_id), "authorized": v.authorized,

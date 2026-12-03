@@ -7,7 +7,7 @@ from typing import TypeVar
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from .db import Camera, User, Zone
+from .db import Camera, Person, User, Zone
 
 T = TypeVar("T")
 
@@ -27,3 +27,7 @@ def zone_names(db: Session, user: User) -> dict[int, str]:
 
 def camera_names(db: Session, user: User) -> dict[int, str]:
     return {c.id: c.name for c in db.query(Camera).filter(Camera.owner_id == user.id)}
+
+
+def person_photos(db: Session, user: User) -> dict[int, str | None]:
+    return {p.id: p.photo_path for p in db.query(Person).filter(Person.owner_id == user.id)}
