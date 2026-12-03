@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Comma separated prefixes an app may ask to be sent back to after sign-in.
     mobile_redirect_prefixes: str = "vigil://,exp://"
 
+    # Extra browser origins allowed to call the API (comma separated), e.g. the Expo web
+    # preview at http://localhost:8081. Native mobile apps don't need this.
+    cors_origins: str = ""
+
     # Local demo helpers. Never enable these on a public server.
     dev_login: bool = False
     demo_billing: bool = False

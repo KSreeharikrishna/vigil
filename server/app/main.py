@@ -93,6 +93,13 @@ def create_app() -> FastAPI:
         resp.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
         return resp
 
+    origins = [o.strip() for o in s.cors_origins.split(",") if o.strip()]
+    if origins:
+        from fastapi.middleware.cors import CORSMiddleware
+
+        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
+                           allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
+
     for r in (auth.router, billing.router, manage.router, activity.router,
               activity.media_router, agent.router):
         app.include_router(r)

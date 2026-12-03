@@ -266,7 +266,7 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
               detectFaces(canvas)
                 .then((found) => {
                   setScans((n) => n + 1)
-                  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'faces', faces: found.map((f) => ({ box: f.box, descriptor: f.descriptor, score: f.score })) }))
+                  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'faces', frame: [canvas.width, canvas.height], faces: found.map((f) => ({ box: f.box, descriptor: f.descriptor, score: f.score })) }))
                   if (!found.length) {
                     setFaces([])
                     drawOverlay([])

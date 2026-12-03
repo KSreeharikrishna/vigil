@@ -180,6 +180,9 @@ async def agent_ws(ws: WebSocket):
                 if overlay is None:
                     await ws.close(4401)
                     break
+                frame_size = payload.get("frame")
+                if isinstance(frame_size, list) and len(frame_size) == 2:
+                    overlay["frame"] = [int(frame_size[0]), int(frame_size[1])]
                 hub.push_overlay(owner_id, camera_id, overlay)
                 for ev in events:
                     hub.publish(owner_id, ev)
