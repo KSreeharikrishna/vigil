@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -108,6 +108,22 @@ def create_app() -> FastAPI:
     def health():
         return {"ok": True}
 
+    # Android app for direct download (put the APK at <data_dir>/downloads/vigil.apk)
+    apk = s.data_dir / "downloads" / "vigil.apk"
+
+    @app.get("/api/app/info")
+    def app_info():
+        exists = apk.is_file()
+        st = apk.stat() if exists else None
+        return {"android_apk": exists, "apk_size": st.st_size if st else None,
+                "apk_updated": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat() if st else None}
+
+    @app.get("/download/vigil.apk", include_in_schema=False)
+    def download_apk():
+        if not apk.is_file():
+            return JSONResponse({"detail": "The Android app hasn't been uploaded to this server yet"}, status_code=404)
+        return FileResponse(apk, media_type="application/vnd.android.package-archive", filename="vigil.apk")
+
     # Serve the built web app (npm run build in web/) with SPA fallback.
     dist = s.web_dist
     if dist.is_dir():
@@ -115,7 +131,7 @@ def create_app() -> FastAPI:
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
-            if path.startswith(("api/", "ws/")):
+            if path.startswith(("api/", "ws/", "download/")):
                 return JSONResponse({"detail": "Not found"}, status_code=404)
             target = (dist / path).resolve()
             if path and dist.resolve() in target.parents and target.is_file():

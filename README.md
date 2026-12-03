@@ -75,7 +75,7 @@ On the sign-in screen, enter the server address (your https tunnel URL, or `http
 
 The app has Overview, Live (all cameras, with recognition boxes), Entry log, Alerts (with in-app banners as they happen), Recordings, People, and a shortcut that opens the camera page so the phone itself becomes a camera. Layouts adapt from phones to tablets.
 
-Store builds and publishing to Google Play and the App Store: see [docs/APP_STORES.md](docs/APP_STORES.md).
+**Free distribution:** the website installs as an app on iPhone and Android (`/get-app`), and GitHub Actions builds a shareable Android APK. Store publishing: see [docs/APP_STORES.md](docs/APP_STORES.md).
 
 ## What you need to provide for production
 

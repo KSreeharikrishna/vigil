@@ -28,6 +28,7 @@ export default function Landing() {
         <nav className="flex items-center gap-1 text-sm sm:gap-3">
           <a href="#features" className="hidden rounded-lg px-3 py-2 text-slate-300 hover:text-white sm:block">Features</a>
           <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-slate-300 hover:text-white sm:block">Pricing</a>
+          <Link to="/get-app" className="rounded-lg px-3 py-2 text-slate-300 hover:text-white">Get the app</Link>
           <Link to={cta} className="rounded-xl bg-white px-4 py-2 font-medium text-ink-900 hover:bg-slate-200">
             {user ? 'Open dashboard' : 'Sign in'}
           </Link>

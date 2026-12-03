@@ -18,6 +18,7 @@ const Cameras = lazy(() => import('./pages/Cameras'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Account = lazy(() => import('./pages/Account'))
 const Agent = lazy(() => import('./pages/Agent'))
+const GetApp = lazy(() => import('./pages/GetApp'))
 
 function RequireAuth({ children, needsPlan = true }: { children: ReactNode; needsPlan?: boolean }) {
   const { user, loading } = useAuth()
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/get-app" element={<GetApp />} />
             <Route path="/camera" element={<Agent />} />
             <Route
               path="/app"

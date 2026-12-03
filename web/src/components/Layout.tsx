@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import {
   Bell,
+  Download,
   Camera,
   CreditCard,
   Film,
@@ -33,6 +34,7 @@ const nav = [
   { to: '/app/cameras', label: 'Cameras', icon: Camera },
   { to: '/app/billing', label: 'Subscription', icon: CreditCard },
   { to: '/app/account', label: 'Account', icon: Settings },
+  { to: '/get-app', label: 'Get the app', icon: Download },
 ]
 const mobileNav = [nav[0]!, nav[1]!, nav[2]!, nav[3]!]
 
@@ -122,7 +124,7 @@ export function AppLayout() {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.06] bg-ink-900/80 px-4 backdrop-blur-xl md:hidden">
+      <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between border-b border-white/[0.06] bg-ink-900/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
         <Link to="/app" className="flex items-center gap-2">
           <Logo className="size-7" />
           <span className="font-semibold text-white">Vigil</span>

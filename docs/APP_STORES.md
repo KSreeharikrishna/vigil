@@ -1,4 +1,22 @@
-# Publishing the mobile app (Google Play and App Store)
+# Distributing the mobile app
+
+## Free options (no store fees)
+
+**1. Installable web app (iPhone, iPad, Android, desktop).** The website is a Progressive Web App. Open `https://<your domain>/get-app` on any device for one-tap install (Android, Chrome or Edge) or step-by-step instructions (iPhone Safari: Share → Add to Home Screen). It opens full-screen from the home screen, like an app, and always runs the latest version.
+
+**2. Android APK, shared directly.** GitHub Actions builds `vigil.apk` for free on every change to `mobile/` (workflow *Android APK*; the download is under the run's **Artifacts**). To offer it on your site, copy it to `server/data/downloads/vigil.apk`. `/get-app` then shows a **Download Android app** button. You can also send the file over WhatsApp, Drive or email. Recipients allow "install unknown apps" once.
+* Set the repository variable `VIGIL_API_URL` (Settings → Secrets and variables → Actions → Variables) so the app opens with your server address.
+* Before sharing widely, create a release keystore once and add it as secrets (see the top of `.github/workflows/android-apk.yml`). Android only installs updates signed with the same key. Keep the keystore safe.
+  ```bash
+  keytool -genkeypair -v -keystore vigil.keystore -alias vigil -keyalg RSA -keysize 2048 -validity 10000
+  base64 -w0 vigil.keystore    # value for ANDROID_KEYSTORE_BASE64
+  ```
+
+**3. Free Android stores.** The same app can be listed on the **Amazon Appstore** (developer.amazon.com, free account) and the **Samsung Galaxy Store** (seller.samsungapps.com, free). Each wants a signed release APK built with your keystore, the privacy policy URL (`/privacy`), screenshots and a description. Review takes a few days.
+
+**4. Your own iPhone for testing.** With a free Apple ID and a Mac with Xcode, `npx expo run:ios --device` installs the native app on your phone. The install expires after 7 days. For everyone else on iPhone, use the web app (option 1).
+
+## Official stores (paid)
 
 The app in `mobile/` is ready to build with Expo's cloud build service (EAS). You don't need a Mac or Android Studio. Store accounts and submissions have to be in your name, so these steps are yours.
 

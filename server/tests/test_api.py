@@ -345,3 +345,15 @@ def test_demo_passcode(app, monkeypatch):
     assert c.post("/api/auth/dev-login", json={"email": "x@example.com"}).status_code == 403
     r = c.post("/api/auth/dev-login", json={"email": "x@example.com", "passcode": "open-sesame"})
     assert r.status_code == 200
+
+
+def test_apk_download(app, tmp_path):
+    c = TestClient(app)
+    assert c.get("/api/app/info").json()["android_apk"] is False
+    assert c.get("/download/vigil.apk").status_code == 404
+    (tmp_path / "downloads").mkdir()
+    (tmp_path / "downloads" / "vigil.apk").write_bytes(b"PK" + b"0" * 100)
+    info = c.get("/api/app/info").json()
+    assert info["android_apk"] and info["apk_size"] == 102
+    r = c.get("/download/vigil.apk")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/vnd.android.package-archive"
