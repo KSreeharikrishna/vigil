@@ -47,10 +47,10 @@ export default function GetApp() {
             </div>
           </div>
           <ol className="mt-5 space-y-3 text-sm text-slate-300">
-            <li className="flex gap-3"><Step n={1} /> Open this page in <b>Safari</b>.</li>
+            <li className="flex gap-3"><Step n={1} /> <span>Open this page in <b>Safari</b>.</span></li>
             <li className="flex gap-3"><Step n={2} /> <span>Tap <Share className="inline size-4 -translate-y-0.5 text-brand-300" /> <b>Share</b> in the toolbar.</span></li>
             <li className="flex gap-3"><Step n={3} /> <span>Choose <PlusSquare className="inline size-4 -translate-y-0.5 text-brand-300" /> <b>Add to Home Screen</b>, then <b>Add</b>.</span></li>
-            <li className="flex gap-3"><Step n={4} /> Open Vigil from your home screen and sign in.</li>
+            <li className="flex gap-3"><Step n={4} /> <span>Open Vigil from your home screen and sign in.</span></li>
           </ol>
         </div>
 
