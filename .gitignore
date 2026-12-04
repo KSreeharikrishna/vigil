@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+.expo/
+web-build/
+server/data/
+*.db
+.env
+.env.local
+mobile/ios/
+mobile/android/
