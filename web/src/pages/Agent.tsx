@@ -122,6 +122,9 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
   unpairRef.current = onUnpair
   const [fps, setFps] = useState(0)
   const [scans, setScans] = useState(0)
+  // The server may move a movable camera to another room; it tells us in a config message.
+  const [info, setInfo] = useState<Camera>(cam)
+  const roomLabel = info.zone_name ? `${info.space_name ? `${info.space_name} › ` : ''}${info.zone_name}` : 'No room'
 
   useEffect(() => {
     loadFaceModels().then(() => setModelsReady(true), () => setError('Could not load face recognition models.'))
@@ -147,7 +150,10 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
       ws.onopen = () => ws!.send(JSON.stringify({ token }))
       ws.onmessage = (m) => {
         const msg = JSON.parse(m.data)
-        if (msg.type === 'config') setStatus('live')
+        if (msg.type === 'config') {
+          setStatus('live')
+          if (msg.camera) setInfo(msg.camera)
+        }
         else if (msg.type === 'result') {
           setFaces(msg.faces)
           drawOverlay(msg.faces)
@@ -306,6 +312,24 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
       loop()
     })()
 
+    // A movable camera tells the server when it is picked up, so it re-checks its room sooner.
+    let lastMotion = 0
+    let calm: number[] = []
+    const onMotion = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity
+      if (!cam.movable || !a || a.x == null || a.y == null || a.z == null) return
+      const g = Math.hypot(a.x, a.y, a.z)
+      calm = [...calm.slice(-19), g]
+      const mean = calm.reduce((s, v) => s + v, 0) / calm.length
+      const jolt = Math.abs(g - mean)
+      const now = Date.now()
+      if (jolt > 2.5 && now - lastMotion > 5000 && ws?.readyState === WebSocket.OPEN) {
+        lastMotion = now
+        ws.send(JSON.stringify({ type: 'motion' }))
+      }
+    }
+    window.addEventListener('devicemotion', onMotion)
+
     const fpsTimer = window.setInterval(() => {
       setFps(stats.current.frames / 2)
       stats.current.frames = 0
@@ -316,6 +340,7 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
       window.clearTimeout(segTimer)
       window.clearTimeout(reconnectTimer)
       window.clearInterval(fpsTimer)
+      window.removeEventListener('devicemotion', onMotion)
       if (recorder?.state === 'recording') recorder.stop()
       setRecording(false)
       ws?.close()
@@ -323,7 +348,7 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
       wakeLock?.release().catch(() => {})
       setStatus('idle')
     }
-  }, [running, facing, token, cam.record_mode])
+  }, [running, facing, token, cam.record_mode, cam.movable])
 
   const live = status === 'live'
   return (
@@ -336,10 +361,11 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
             <div className="max-w-sm text-center">
               <Logo className="mx-auto size-14" />
               <h1 className="mt-5 text-xl font-semibold text-white">{cam.name}</h1>
-              <p className="mt-1 text-sm text-slate-400">{cam.zone_name ?? 'No zone'} · recording {cam.record_mode === 'off' ? 'off' : 'on'}</p>
+              <p className="mt-1 text-sm text-slate-400">{roomLabel} · recording {cam.record_mode === 'off' ? 'off' : 'on'}</p>
+              {cam.movable && <p className="mt-2 text-xs text-sky-300">Movable camera: when you set it down in another room, it works out which room it is in.</p>}
               <p className="mt-4 text-sm text-slate-400">Point this device at the area to watch and keep it plugged in. The screen stays on while streaming.</p>
               <ErrorText>{error}</ErrorText>
-              <Button size="lg" className="mt-6 w-full" icon={modelsReady ? <Play className="size-5" /> : <Loader2 className="size-5 animate-spin" />} onClick={() => setRunning(true)} disabled={!modelsReady}>
+              <Button size="lg" className="mt-6 w-full" icon={modelsReady ? <Play className="size-5" /> : <Loader2 className="size-5 animate-spin" />} onClick={() => { askMotionPermission(cam.movable); setRunning(true) }} disabled={!modelsReady}>
                 {modelsReady ? 'Start camera' : 'Loading face models…'}
               </Button>
               <button onClick={onUnpair} className="mt-4 inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300">
@@ -356,7 +382,7 @@ function Streamer({ token, cam, onUnpair }: { token: string; cam: Camera; onUnpa
                 {live ? 'LIVE' : status === 'reconnecting' ? 'Reconnecting…' : 'Starting…'} · {cam.name}
               </p>
               <p className="mt-0.5 text-xs text-white/70">
-                {fps.toFixed(1)} fps · {scans} scans {recording && <> · <Circle className="inline size-2.5 fill-rose-500 text-rose-500" /> REC · {uploads} uploaded</>}
+                {roomLabel} · {fps.toFixed(1)} fps · {scans} scans {recording && <> · <Circle className="inline size-2.5 fill-rose-500 text-rose-500" /> REC · {uploads} uploaded</>}
               </p>
             </div>
             {live ? <Wifi className="size-5 text-emerald-400" /> : <WifiOff className="size-5 text-amber-400" />}
@@ -399,4 +425,10 @@ function deviceInfo(): string {
   const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Device'
   const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser'
   return `${os} · ${br}${/Mobile/.test(ua) ? ' (mobile)' : ''}`
+}
+
+/** iOS asks before sharing motion sensors; the request must come from a tap. */
+function askMotionPermission(movable: boolean) {
+  const DME = (window as unknown as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent
+  if (movable && typeof DME?.requestPermission === 'function') DME.requestPermission().catch(() => {})
 }

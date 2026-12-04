@@ -68,7 +68,7 @@ export default function Activity() {
                 <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{open.label}</Text>
                 <VisitBadge v={open} />
               </View>
-              <Text style={[s.sub, { fontSize: 14, marginTop: 8 }]}>Zone: {open.zone_name ?? '—'} · Camera: {open.camera_name ?? '—'}</Text>
+              <Text style={[s.sub, { fontSize: 14, marginTop: 8 }]}>Room: {open.zone_name ?? '—'} · Camera: {open.camera_name ?? '—'}</Text>
               <Text style={[s.sub, { fontSize: 14 }]}>Entered: {new Date(open.entered_at).toLocaleDateString()} {fmtTimeSec(open.entered_at)}</Text>
               <Text style={[s.sub, { fontSize: 14 }]}>Left: {open.exited_at ? fmtTimeSec(open.exited_at) : 'still inside'} · {since(open.entered_at, open.exited_at ?? open.last_seen_at)}</Text>
               <View style={{ height: 24 }} />

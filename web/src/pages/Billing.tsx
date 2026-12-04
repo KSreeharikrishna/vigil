@@ -81,7 +81,7 @@ export default function Billing() {
               {user.plan_name} plan <Badge tone="green" dot>{user.subscription_status}</Badge>
             </p>
             <p className="text-sm text-slate-400">
-              {user.limits?.cameras} cameras · {user.limits?.people} people · {user.limits?.retention_days}-day recordings
+              {user.limits?.cameras == null ? "Unlimited" : user.limits.cameras} cameras · {user.limits?.spaces == null ? "unlimited" : user.limits.spaces} spaces · {user.limits?.people} people · {user.limits?.retention_days}-day recordings
               {user.current_period_end && ` · renews ${fmtDate(user.current_period_end)}`}
             </p>
           </div>

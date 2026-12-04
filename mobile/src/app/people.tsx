@@ -1,7 +1,7 @@
 import * as WebBrowser from 'expo-web-browser'
 import { FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { Avatar, Badge, Button, Card, Empty, Loading, s } from '../components/ui'
-import { getBaseUrl, mediaUrl, type Person, type Zone } from '../lib/api'
+import { getBaseUrl, mediaUrl, roomLabel, type Person, type Zone } from '../lib/api'
 import { useFetch } from '../lib/session'
 
 export default function People() {
@@ -30,8 +30,8 @@ export default function People() {
               <Text style={s.sub}>{p.role || 'No role'}</Text>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {p.zone_ids.length === 0 && <Badge tone="amber">No zones</Badge>}
-              {p.zone_ids.map((id) => (zmap.get(id) ? <Badge key={id}>{zmap.get(id)!.name}</Badge> : null))}
+              {p.zone_ids.length === 0 && <Badge tone="amber">No rooms</Badge>}
+              {p.zone_ids.map((id) => (zmap.get(id) ? <Badge key={id}>{roomLabel({ zone_name: zmap.get(id)!.name, space_name: zmap.get(id)!.space_name })}</Badge> : null))}
             </View>
           </View>
         </Card>

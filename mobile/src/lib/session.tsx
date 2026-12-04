@@ -5,6 +5,7 @@ type LiveEvent =
   | { type: 'alert'; alert: { id: number; kind: string; message: string; camera_id: number | null } }
   | { type: 'visit_started' | 'visit_ended'; visit: { id: number; label: string } }
   | { type: 'camera_status'; camera_id: number; online: boolean }
+  | { type: 'camera_placement'; camera_id: number; zone_id: number | null; placement: string }
 
 type Session = {
   ready: boolean

@@ -17,6 +17,10 @@ export const colors = {
   amberSoft: 'rgba(245,158,11,0.14)',
   red: '#fb7185',
   redSoft: 'rgba(244,63,94,0.14)',
+  sky: '#7dd3fc',
+  skySoft: 'rgba(14,165,233,0.14)',
+  violet: '#c4b5fd',
+  violetSoft: 'rgba(139,92,246,0.14)',
 }
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 20 }

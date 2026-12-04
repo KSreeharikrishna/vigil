@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import {
   Bell,
+  Building2,
   Download,
   Camera,
   CreditCard,
@@ -8,7 +9,6 @@ import {
   History,
   LayoutDashboard,
   LogOut,
-  Map,
   Menu,
   MonitorPlay,
   Settings,
@@ -30,7 +30,7 @@ const nav = [
   { to: '/app/alerts', label: 'Alerts', icon: Bell },
   { to: '/app/recordings', label: 'Recordings', icon: Film },
   { to: '/app/people', label: 'People', icon: Users },
-  { to: '/app/zones', label: 'Zones', icon: Map },
+  { to: '/app/spaces', label: 'Spaces & rooms', icon: Building2 },
   { to: '/app/cameras', label: 'Cameras', icon: Camera },
   { to: '/app/billing', label: 'Subscription', icon: CreditCard },
   { to: '/app/account', label: 'Account', icon: Settings },
@@ -56,8 +56,9 @@ export function AppLayout() {
     const id = Date.now() + Math.random()
     setToasts((t) => [...t.slice(-2), { id, ev }])
     window.setTimeout(() => dismiss(id), 8000)
-    beep()
-    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+    const urgent = ev.alert.kind === 'intruder' || ev.alert.kind === 'zone_violation'
+    if (urgent) beep()
+    if (urgent && 'Notification' in window && Notification.permission === 'granted' && document.hidden) {
       new Notification('Vigil alert', { body: ev.alert.message, icon: '/favicon.svg', tag: `alert-${ev.alert.id}` })
     }
   })
@@ -197,9 +198,10 @@ export function AppLayout() {
 
 function AlertToast({ ev, onClose }: { ev: Extract<LiveEvent, { type: 'alert' }>; onClose: () => void }) {
   const tone = ev.alert.kind === 'intruder' ? 'rose' : ev.alert.kind === 'zone_violation' ? 'amber' : 'slate'
+  const title = { intruder: 'Intruder detected', zone_violation: 'Restricted room', camera_offline: 'Camera offline', camera_moved: 'Camera moved', camera_lost: 'Where is this camera?' }[ev.alert.kind]
   return (
     <Link
-      to="/app/alerts"
+      to={ev.alert.kind === 'camera_lost' ? '/app/cameras' : '/app/alerts'}
       onClick={onClose}
       className={clsx(
         'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border bg-ink-850/95 p-3.5 shadow-2xl backdrop-blur-xl',
@@ -212,7 +214,7 @@ function AlertToast({ ev, onClose }: { ev: Extract<LiveEvent, { type: 'alert' }>
         <ShieldAlert className="size-5" />
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-white">{ev.alert.kind === 'intruder' ? 'Intruder detected' : ev.alert.kind === 'zone_violation' ? 'Restricted zone' : 'Camera offline'}</p>
+        <p className="text-sm font-semibold text-white">{title}</p>
         <p className="text-sm text-slate-300">{ev.alert.message}</p>
       </div>
     </Link>

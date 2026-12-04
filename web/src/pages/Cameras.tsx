@@ -1,8 +1,8 @@
-import { Camera as CameraIcon, Copy, ExternalLink, Laptop, Pencil, Plus, QrCode, Smartphone, Trash2 } from 'lucide-react'
+import { Camera as CameraIcon, Check, Copy, ExternalLink, Footprints, Laptop, Pencil, Plus, QrCode, Smartphone, Trash2 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
-import { Badge, Button, Card, Empty, ErrorText, Loading, Modal, PageHeader } from '../components/ui'
-import { api, type Camera, type Pairing, type Zone } from '../lib/api'
+import { Badge, Button, Card, Empty, ErrorText, Loading, Modal, PageHeader, Toggle } from '../components/ui'
+import { api, type Camera, type Pairing, type Space, type Zone } from '../lib/api'
 import { ago } from '../lib/format'
 import { useAuth, useFetch, useLiveEvent } from '../lib/state'
 
@@ -10,11 +10,23 @@ export default function Cameras() {
   const { user } = useAuth()
   const { data: cams, reload } = useFetch<Camera[]>('/api/cameras')
   const { data: zones } = useFetch<Zone[]>('/api/zones')
+  const { data: spaces } = useFetch<Space[]>('/api/spaces')
   const [editing, setEditing] = useState<Camera | 'new' | null>(null)
   const [pairing, setPairing] = useState<{ cam: string; p: Pairing } | null>(null)
-  useLiveEvent((e) => e.type === 'camera_status' && reload())
-  if (!cams || !zones) return <Loading />
-  const limit = user?.limits?.cameras ?? 0
+  useLiveEvent((e) => (e.type === 'camera_status' || e.type === 'camera_placement') && reload())
+  if (!cams || !zones || !spaces) return <Loading />
+  const limit = user?.limits?.cameras ?? null
+  const atLimit = limit !== null && cams.length >= limit
+  const confirmRoom = async (c: Camera) => {
+    await api.post(`/api/cameras/${c.id}/confirm-room`)
+    reload()
+  }
+  // Group the list by space, then room; cameras without a room come last.
+  const groups = spaces
+    .map((s) => ({ key: `s${s.id}`, title: s.name, cams: cams.filter((c) => c.space_id === s.id) }))
+    .filter((g) => g.cams.length > 0)
+  const loose = cams.filter((c) => c.space_id === null)
+  if (loose.length) groups.push({ key: 'none', title: 'No room yet', cams: loose })
 
   const repair = async (c: Camera) => {
     const p = await api.post<Pairing>(`/api/cameras/${c.id}/pair`)
@@ -25,41 +37,56 @@ export default function Cameras() {
     <div>
       <PageHeader
         title="Cameras"
-        subtitle={`Any phone, tablet, laptop or PC webcam can be a camera. ${cams.length} of ${limit} used on your plan.`}
-        actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={cams.length >= limit}>Add camera</Button>}
+        subtitle={`Any phone, tablet, laptop or PC webcam can be a camera. ${limit === null ? `${cams.length} cameras, unlimited on your plan.` : `${cams.length} of ${limit} used on your plan.`}`}
+        actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={atLimit}>Add camera</Button>}
       />
       {cams.length === 0 ? (
         <Empty icon={<CameraIcon className="size-5" />} title="No cameras yet" body="Create a camera, then scan its QR code with a phone (or open the link on a laptop) to start streaming." action={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Add camera</Button>} />
       ) : (
-        <Card className="divide-y divide-white/[0.05]">
-          {cams.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:flex-nowrap">
-              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/5 text-slate-300">
-                {/iphone|android|mobile/i.test(c.device_info) ? <Smartphone className="size-5" /> : <Laptop className="size-5" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="truncate font-medium text-white">{c.name}</p>
-                  <Badge tone={c.online ? 'green' : c.paired ? 'slate' : 'amber'} dot>{c.online ? 'Live' : c.paired ? 'Offline' : 'Not paired'}</Badge>
-                </div>
-                <p className="truncate text-xs text-slate-500">
-                  {c.zone_name ?? 'No zone'} · Recording {c.record_mode === 'off' ? 'off' : 'on'} · {c.paired ? `last seen ${ago(c.last_seen_at)}` : 'waiting for a device'}
-                </p>
-              </div>
-              <div className="flex gap-1.5">
-                <Button size="sm" variant="secondary" icon={<QrCode className="size-3.5" />} onClick={() => repair(c)}>
-                  {c.paired ? 'Pair new device' : 'Pair'}
-                </Button>
-                <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" />} onClick={() => setEditing(c)}>Edit</Button>
-              </div>
-            </div>
+        <div className="space-y-6">
+          {groups.map((g) => (
+            <section key={g.key}>
+              <h2 className="mb-2 text-sm font-semibold text-slate-300">{g.title}</h2>
+              <Card className="divide-y divide-white/[0.05]">
+                {g.cams.map((c) => (
+                  <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:flex-nowrap">
+                    <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/5 text-slate-300">
+                      {/iphone|android|mobile/i.test(c.device_info) ? <Smartphone className="size-5" /> : <Laptop className="size-5" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate font-medium text-white">{c.name}</p>
+                        <Badge tone={c.online ? 'green' : c.paired ? 'slate' : 'amber'} dot>{c.online ? 'Live' : c.paired ? 'Offline' : 'Not paired'}</Badge>
+                        {c.movable && <Badge tone="blue"><Footprints className="size-3" />Movable</Badge>}
+                        {c.placement === 'unsure' && <Badge tone="violet">Room unclear</Badge>}
+                      </div>
+                      <p className="truncate text-xs text-slate-500">
+                        {c.zone_name ? `${c.zone_name}${c.placed_by === 'auto' ? ` (detected ${ago(c.placed_at)})` : ''}` : 'No room'} · Recording {c.record_mode === 'off' ? 'off' : 'on'} · {c.paired ? `last seen ${ago(c.last_seen_at)}` : 'waiting for a device'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {c.placement === 'unsure' && (
+                        <Button size="sm" variant="secondary" icon={<Check className="size-3.5" />} onClick={() => confirmRoom(c)} title={`It is still in ${c.zone_name}`}>
+                          Still here
+                        </Button>
+                      )}
+                      <Button size="sm" variant="secondary" icon={<QrCode className="size-3.5" />} onClick={() => repair(c)}>
+                        {c.paired ? 'Pair new device' : 'Pair'}
+                      </Button>
+                      <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" />} onClick={() => setEditing(c)}>{c.placement === 'unsure' ? 'Choose room' : 'Edit'}</Button>
+                    </div>
+                  </div>
+                ))}
+              </Card>
+            </section>
           ))}
-        </Card>
+        </div>
       )}
       {editing && (
         <CameraModal
           cam={editing === 'new' ? null : editing}
           zones={zones}
+          spaces={spaces}
           onClose={() => setEditing(null)}
           onSaved={(created) => {
             setEditing(null)
@@ -73,10 +100,11 @@ export default function Cameras() {
   )
 }
 
-function CameraModal({ cam, zones, onClose, onSaved }: { cam: Camera | null; zones: Zone[]; onClose: () => void; onSaved: (c?: Camera) => void }) {
+function CameraModal({ cam, zones, spaces, onClose, onSaved }: { cam: Camera | null; zones: Zone[]; spaces: Space[]; onClose: () => void; onSaved: (c?: Camera) => void }) {
   const [name, setName] = useState(cam?.name ?? '')
   const [zoneId, setZoneId] = useState<string>(cam?.zone_id ? String(cam.zone_id) : zones[0] ? String(zones[0].id) : '')
   const [record, setRecord] = useState(cam?.record_mode ?? 'continuous')
+  const [movable, setMovable] = useState(cam?.movable ?? false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const save = async () => {
@@ -84,10 +112,10 @@ function CameraModal({ cam, zones, onClose, onSaved }: { cam: Camera | null; zon
     setError('')
     try {
       if (cam) {
-        await api.patch(`/api/cameras/${cam.id}`, { name, zone_id: zoneId ? Number(zoneId) : null, clear_zone: !zoneId, record_mode: record })
+        await api.patch(`/api/cameras/${cam.id}`, { name, zone_id: zoneId ? Number(zoneId) : null, clear_zone: !zoneId, record_mode: record, movable })
         onSaved()
       } else {
-        onSaved(await api.post<Camera>('/api/cameras', { name, zone_id: zoneId ? Number(zoneId) : null, record_mode: record }))
+        onSaved(await api.post<Camera>('/api/cameras', { name, zone_id: zoneId ? Number(zoneId) : null, record_mode: record, movable }))
       }
     } catch (e) {
       setError((e as Error).message)
@@ -108,11 +136,22 @@ function CameraModal({ cam, zones, onClose, onSaved }: { cam: Camera | null; zon
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Front door" autoFocus />
         </div>
         <div>
-          <label className="label">Zone it watches</label>
+          <label className="label">Room it watches</label>
           <select className="input" value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
-            <option value="">No zone</option>
-            {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            <option value="">No room</option>
+            {spaces.map((s) => (
+              <optgroup key={s.id} label={s.name}>
+                {zones.filter((z) => z.space_id === s.id).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </optgroup>
+            ))}
           </select>
+        </div>
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-white/[0.03] p-3 ring-1 ring-inset ring-white/10">
+          <div>
+            <p className="text-sm font-medium text-white">Movable camera</p>
+            <p className="text-xs text-slate-500">For a phone or laptop you carry around. When it's set down in another room, Vigil recognises the room from the view and moves the camera there. Rooms are learned from the cameras placed in them.</p>
+          </div>
+          <Toggle checked={movable} onChange={setMovable} label="Movable camera" />
         </div>
         <div>
           <label className="label">Recording</label>

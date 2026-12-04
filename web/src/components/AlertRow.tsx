@@ -1,12 +1,14 @@
 import clsx from 'clsx'
-import { Check, ShieldAlert, ShieldX, WifiOff } from 'lucide-react'
+import { Check, MapPinned, MapPinOff, ShieldAlert, ShieldX, WifiOff } from 'lucide-react'
 import type { Alert } from '../lib/api'
 import { ago, fmtFull } from '../lib/format'
 
 export const alertMeta = {
   intruder: { label: 'Intruder', icon: ShieldX, cls: 'bg-rose-500/15 text-rose-300' },
-  zone_violation: { label: 'Restricted zone', icon: ShieldAlert, cls: 'bg-amber-500/15 text-amber-300' },
+  zone_violation: { label: 'Restricted room', icon: ShieldAlert, cls: 'bg-amber-500/15 text-amber-300' },
   camera_offline: { label: 'Camera offline', icon: WifiOff, cls: 'bg-white/10 text-slate-300' },
+  camera_moved: { label: 'Camera moved', icon: MapPinned, cls: 'bg-sky-500/15 text-sky-300' },
+  camera_lost: { label: 'Choose a room', icon: MapPinOff, cls: 'bg-violet-500/15 text-violet-300' },
 }
 
 export function AlertRow({ alert, compact, onAck, onOpen }: { alert: Alert; compact?: boolean; onAck?: () => void; onOpen?: () => void }) {

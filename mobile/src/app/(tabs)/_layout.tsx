@@ -18,7 +18,8 @@ export default function TabsLayout() {
   useLiveEvent((e) => {
     if (e.type !== 'alert') return
     setBanner({ id: e.alert.id, kind: e.alert.kind, message: e.alert.message })
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {})
+    const urgent = e.alert.kind === 'intruder' || e.alert.kind === 'zone_violation'
+    if (urgent && Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {})
     setTimeout(() => setBanner((b) => (b?.id === e.alert.id ? null : b)), 7000)
   })
 
@@ -53,7 +54,7 @@ export default function TabsLayout() {
         >
           <Ionicons name="shield-outline" size={22} color={banner.kind === 'intruder' ? colors.red : colors.amber} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontWeight: '700' }}>{banner.kind === 'intruder' ? 'Intruder detected' : banner.kind === 'zone_violation' ? 'Restricted zone' : 'Camera offline'}</Text>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{({ intruder: 'Intruder detected', zone_violation: 'Restricted room', camera_offline: 'Camera offline', camera_moved: 'Camera moved', camera_lost: 'Where is this camera?' } as Record<string, string>)[banner.kind] ?? 'Alert'}</Text>
             <Text style={{ color: colors.textDim }}>{banner.message}</Text>
           </View>
         </Pressable>

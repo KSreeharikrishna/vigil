@@ -13,7 +13,7 @@ const Activity = lazy(() => import('./pages/Activity'))
 const Alerts = lazy(() => import('./pages/Alerts'))
 const Recordings = lazy(() => import('./pages/Recordings'))
 const People = lazy(() => import('./pages/People'))
-const Zones = lazy(() => import('./pages/Zones'))
+const Spaces = lazy(() => import('./pages/Spaces'))
 const Cameras = lazy(() => import('./pages/Cameras'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Account = lazy(() => import('./pages/Account'))
@@ -58,7 +58,8 @@ export default function App() {
               <Route path="alerts" element={<RequireAuth><Alerts /></RequireAuth>} />
               <Route path="recordings" element={<RequireAuth><Recordings /></RequireAuth>} />
               <Route path="people" element={<RequireAuth><People /></RequireAuth>} />
-              <Route path="zones" element={<RequireAuth><Zones /></RequireAuth>} />
+              <Route path="spaces" element={<RequireAuth><Spaces /></RequireAuth>} />
+              <Route path="zones" element={<Navigate to="/app/spaces" replace />} />
               <Route path="cameras" element={<RequireAuth><Cameras /></RequireAuth>} />
               <Route path="billing" element={<Billing />} />
               <Route path="account" element={<Account />} />

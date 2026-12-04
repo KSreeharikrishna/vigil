@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     stripe_price_starter: str = ""
     stripe_price_pro: str = ""
     stripe_price_business: str = ""
+    # Camera cap for the Industrial plan; 0 means unlimited.
+    industrial_max_cameras: int = 0
 
     # Recognition tuning
     match_threshold: float = 0.5  # max euclidean distance between face descriptors

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import time
 from dataclasses import dataclass, field
 
 from fastapi import WebSocket
@@ -28,6 +29,7 @@ class Hub:
         self.viewers: dict[tuple[int, int], set[Viewer]] = {}
         self.event_subs: dict[int, set[Viewer]] = {}
         self.online: dict[tuple[int, int], WebSocket] = {}
+        self.faces_at: dict[tuple[int, int], float] = {}  # monotonic time faces were last seen
 
     # --- cameras ---------------------------------------------------------------------
     def camera_online(self, owner_id: int, camera_id: int) -> bool:
@@ -47,6 +49,8 @@ class Hub:
     def push_overlay(self, owner_id: int, camera_id: int, overlay: dict) -> None:
         key = (owner_id, camera_id)
         self.overlays[key] = overlay
+        if overlay.get("faces"):
+            self.faces_at[key] = time.monotonic()
         text = json.dumps({"type": "overlay", **overlay})
         for v in list(self.viewers.get(key, ())):
             _offer(v, text)
@@ -63,6 +67,10 @@ class Hub:
 
     def remove_viewer(self, owner_id: int, camera_id: int, v: Viewer) -> None:
         self.viewers.get((owner_id, camera_id), set()).discard(v)
+
+    def faces_recent(self, seconds: float = 4.0) -> set[tuple[int, int]]:
+        cut = time.monotonic() - seconds
+        return {k for k, t in self.faces_at.items() if t >= cut}
 
     # --- account events ----------------------------------------------------------------
     def add_event_sub(self, owner_id: int, v: Viewer) -> None:

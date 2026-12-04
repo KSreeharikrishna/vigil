@@ -17,6 +17,8 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    inspect,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -58,16 +60,32 @@ person_zones = Table(
 )
 
 
+class Space(Base):
+    """A house, office or site. It holds rooms (zones), and rooms hold cameras."""
+
+    __tablename__ = "spaces"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    address: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Zone(Base):
+    """A room (or area) inside a space. Access rules for people are per room."""
+
     __tablename__ = "zones"
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    space_id: Mapped[int | None] = mapped_column(ForeignKey("spaces.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(120))
     color: Mapped[str] = mapped_column(String(16), default="#6366f1")
     # When false, unknown faces here are logged but do not raise intruder alerts
     # (e.g. a public shop floor). Known people outside their zones still alert.
     alert_unknown: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    space: Mapped[Space | None] = relationship()
 
 
 class Camera(Base):
@@ -83,8 +101,31 @@ class Camera(Base):
     device_info: Mapped[str] = mapped_column(String(255), default="")
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # A movable camera (e.g. a phone carried between rooms) is moved to whichever room its
+    # view matches. Fixed cameras stay where they are put and teach the system their room.
+    movable: Mapped[bool] = mapped_column(Boolean, default=False)
+    # placed: in a recognised room | unsure: view matches no known room | none: no room
+    placement: Mapped[str] = mapped_column(String(16), default="placed")
+    placed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    placed_by: Mapped[str] = mapped_column(String(8), default="user")  # user | auto
 
     zone: Mapped[Zone | None] = relationship()
+
+
+class RoomPrint(Base):
+    """A scene fingerprint of a room, taken by a camera placed in it (see app/scene.py)."""
+
+    __tablename__ = "room_prints"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zones.id", ondelete="CASCADE"), index=True)
+    camera_id: Mapped[int | None] = mapped_column(ForeignKey("cameras.id", ondelete="SET NULL"))
+    vector_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    @property
+    def vector(self) -> list[float]:
+        return json.loads(self.vector_json)
 
 
 class Person(Base):
@@ -140,7 +181,8 @@ class Alert(Base):
     __tablename__ = "alerts"
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    kind: Mapped[str] = mapped_column(String(32))  # intruder | zone_violation | camera_offline
+    # intruder | zone_violation | camera_offline | camera_moved | camera_lost
+    kind: Mapped[str] = mapped_column(String(32))
     message: Mapped[str] = mapped_column(String(500))
     person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="SET NULL"))
     zone_id: Mapped[int | None] = mapped_column(ForeignKey("zones.id", ondelete="SET NULL"))
@@ -199,6 +241,42 @@ def init_db(url: str) -> None:
 
     SessionLocal.configure(bind=_engine)
     Base.metadata.create_all(_engine)
+    _upgrade(_engine)
+
+
+# Columns added after the first release. create_all() makes new tables but does not add
+# columns to existing ones, so older databases get them here.
+_NEW_COLUMNS = {
+    "zones": {"space_id": "INTEGER REFERENCES spaces(id) ON DELETE CASCADE"},
+    "cameras": {"movable": "BOOLEAN NOT NULL DEFAULT 0",
+                "placement": "VARCHAR(16) NOT NULL DEFAULT 'placed'",
+                "placed_at": "DATETIME",
+                "placed_by": "VARCHAR(8) NOT NULL DEFAULT 'user'"},
+}
+
+
+def _upgrade(engine) -> None:  # noqa: ANN001
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in _NEW_COLUMNS.items():
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+    # Rooms made before spaces existed go into one space per account.
+    db = SessionLocal()
+    try:
+        owners = {z.owner_id for z in db.query(Zone).filter(Zone.space_id.is_(None))}
+        for owner_id in owners:
+            space = (db.query(Space).filter(Space.owner_id == owner_id).order_by(Space.id).first()
+                     or Space(owner_id=owner_id, name="My place"))
+            db.add(space)
+            db.flush()
+            db.query(Zone).filter(Zone.owner_id == owner_id, Zone.space_id.is_(None)).update(
+                {Zone.space_id: space.id})
+        db.commit()
+    finally:
+        db.close()
 
 
 def get_db():

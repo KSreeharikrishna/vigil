@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { Camera as CameraIcon, CheckCircle2, ImagePlus, Loader2, Pencil, Plus, Trash2, Users, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Avatar, Badge, Button, Card, Empty, ErrorText, Loading, Modal, PageHeader } from '../components/ui'
-import { api, type Person, type Zone } from '../lib/api'
+import { api, type Person, type Space, type Zone } from '../lib/api'
 import { descriptorFromImage, loadFaceModels, loadImage } from '../lib/face'
 import { useAuth, useFetch } from '../lib/state'
 
@@ -12,8 +12,10 @@ export default function People() {
   const { user } = useAuth()
   const { data: people, reload } = useFetch<Person[]>('/api/people')
   const { data: zones } = useFetch<Zone[]>('/api/zones')
+  const { data: spaces } = useFetch<Space[]>('/api/spaces')
   const [editing, setEditing] = useState<Person | 'new' | null>(null)
-  if (!people || !zones) return <Loading />
+  if (!people || !zones || !spaces) return <Loading />
+  const multi = spaces.length > 1
   const zoneById = new Map(zones.map((z) => [z.id, z]))
   const limit = user?.limits?.people ?? 0
 
@@ -25,7 +27,7 @@ export default function People() {
         actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={people.length >= limit}>Add person</Button>}
       />
       {people.length === 0 ? (
-        <Empty icon={<Users className="size-5" />} title="No one enrolled yet" body="Add the people who are allowed on site, with one to five clear photos each, and choose the zones they may enter." action={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Add person</Button>} />
+        <Empty icon={<Users className="size-5" />} title="No one enrolled yet" body="Add the people who are allowed on site, with one to five clear photos each, and choose the rooms they may enter." action={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Add person</Button>} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {people.map((p) => (
@@ -42,12 +44,12 @@ export default function People() {
                   </button>
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {p.zone_ids.length === 0 && <Badge tone="amber">No zones allowed</Badge>}
+                  {p.zone_ids.length === 0 && <Badge tone="amber">No rooms allowed</Badge>}
                   {p.zone_ids.map((id) => {
                     const z = zoneById.get(id)
                     return z ? (
                       <span key={id} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2 py-0.5 text-[11px] text-slate-300 ring-1 ring-inset ring-white/10">
-                        <span className="size-1.5 rounded-full" style={{ background: z.color }} /> {z.name}
+                        <span className="size-1.5 rounded-full" style={{ background: z.color }} /> {multi && z.space_name ? `${z.space_name} › ` : ''}{z.name}
                       </span>
                     ) : null
                   })}
@@ -57,12 +59,12 @@ export default function People() {
           ))}
         </div>
       )}
-      {editing && <PersonModal person={editing === 'new' ? null : editing} zones={zones} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload() }} />}
+      {editing && <PersonModal person={editing === 'new' ? null : editing} zones={zones} spaces={spaces} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload() }} />}
     </div>
   )
 }
 
-function PersonModal({ person, zones, onClose, onSaved }: { person: Person | null; zones: Zone[]; onClose: () => void; onSaved: () => void }) {
+function PersonModal({ person, zones, spaces, onClose, onSaved }: { person: Person | null; zones: Zone[]; spaces: Space[]; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(person?.name ?? '')
   const [role, setRole] = useState(person?.role ?? '')
   const [zoneIds, setZoneIds] = useState<number[]>(person?.zone_ids ?? [])
@@ -148,18 +150,36 @@ function PersonModal({ person, zones, onClose, onSaved }: { person: Person | nul
             <input className="input" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Staff, Family, Cleaner" />
           </div>
           <div>
-            <label className="label">Allowed zones</label>
-            <div className="flex flex-wrap gap-2">
-              {zones.map((z) => {
-                const on = zoneIds.includes(z.id)
+            <label className="label">Rooms they may enter</label>
+            <div className="space-y-3">
+              {spaces.map((s) => {
+                const rooms = zones.filter((z) => z.space_id === s.id)
+                if (!rooms.length) return null
+                const all = rooms.every((z) => zoneIds.includes(z.id))
+                const ids = rooms.map((z) => z.id)
                 return (
-                  <button key={z.id} type="button" onClick={() => setZoneIds(on ? zoneIds.filter((x) => x !== z.id) : [...zoneIds, z.id])} className={clsx('inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm ring-1 ring-inset transition', on ? 'bg-brand-500/15 text-white ring-brand-400/50' : 'text-slate-400 ring-white/10 hover:text-slate-200')}>
-                    <span className="size-2 rounded-full" style={{ background: z.color }} /> {z.name}
-                  </button>
+                  <div key={s.id}>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <p className="text-xs font-medium text-slate-400">{s.name}</p>
+                      <button type="button" className="text-xs text-brand-300 hover:underline" onClick={() => setZoneIds(all ? zoneIds.filter((x) => !ids.includes(x)) : [...new Set([...zoneIds, ...ids])])}>
+                        {all ? 'Clear' : 'Whole space'}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {rooms.map((z) => {
+                        const on = zoneIds.includes(z.id)
+                        return (
+                          <button key={z.id} type="button" onClick={() => setZoneIds(on ? zoneIds.filter((x) => x !== z.id) : [...zoneIds, z.id])} className={clsx('inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm ring-1 ring-inset transition', on ? 'bg-brand-500/15 text-white ring-brand-400/50' : 'text-slate-400 ring-white/10 hover:text-slate-200')}>
+                            <span className="size-2 rounded-full" style={{ background: z.color }} /> {z.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 )
               })}
             </div>
-            <p className="mt-2 text-xs text-slate-500">Seen in any other zone, they trigger a restricted-zone alert.</p>
+            <p className="mt-2 text-xs text-slate-500">Seen in any other room, they trigger a restricted-room alert.</p>
           </div>
         </div>
         <div>

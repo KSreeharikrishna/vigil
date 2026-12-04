@@ -13,6 +13,8 @@ const tones = {
   amber: [colors.amberSoft, colors.amber],
   red: [colors.redSoft, colors.red],
   brand: [colors.brandSoft, colors.brandText],
+  sky: [colors.skySoft, colors.sky],
+  violet: [colors.violetSoft, colors.violet],
 } as const
 
 export function Badge({ tone = 'slate', children }: { tone?: keyof typeof tones; children: ReactNode }) {

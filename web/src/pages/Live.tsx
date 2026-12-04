@@ -1,18 +1,20 @@
 import clsx from 'clsx'
-import { ArrowLeft, Camera as CameraIcon, Grid2x2, Maximize2, Plus } from 'lucide-react'
-import { useRef } from 'react'
+import { ArrowLeft, Building2, Camera as CameraIcon, Footprints, Grid2x2, Maximize2, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LiveView } from '../components/LiveView'
 import { Avatar, Badge, Button, Card, Empty, Loading, PageHeader } from '../components/ui'
-import type { Camera, Visit } from '../lib/api'
+import type { Camera, Space, Visit } from '../lib/api'
 import { fmtTime, since } from '../lib/format'
 import { useFetch, useLiveEvent } from '../lib/state'
 
 export default function Live() {
   const { id } = useParams()
   const { data: cams, reload } = useFetch<Camera[]>('/api/cameras')
-  useLiveEvent((e) => e.type === 'camera_status' && reload())
-  if (!cams) return <Loading />
+  const { data: spaces } = useFetch<Space[]>('/api/spaces')
+  const [spaceFilter, setSpaceFilter] = useState<number | 'all'>('all')
+  useLiveEvent((e) => (e.type === 'camera_status' || e.type === 'camera_placement') && reload())
+  if (!cams || !spaces) return <Loading />
   if (id) {
     const cam = cams.find((c) => c.id === Number(id))
     if (!cam) return <Empty icon={<CameraIcon className="size-5" />} title="Camera not found" action={<Link to="/app/live"><Button variant="secondary">Back to cameras</Button></Link>} />
@@ -24,22 +26,69 @@ export default function Live() {
       {cams.length === 0 ? (
         <Empty icon={<CameraIcon className="size-5" />} title="No cameras yet" body="Add a camera first, then open the camera page on a phone or laptop to start streaming." action={<Link to="/app/cameras"><Button icon={<Plus className="size-4" />}>Add camera</Button></Link>} />
       ) : (
-        <div className={clsx('grid gap-3 sm:grid-cols-2', cams.length > 4 && 'xl:grid-cols-3')}>
-          {cams.map((c) => (
-            <Link key={c.id} to={`/app/live/${c.id}`} className="card overflow-hidden">
-              <div className="relative">
-                <LiveView cameraId={c.id} className="aspect-video" />
-                <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
-                  <span className={clsx('size-1.5 rounded-full', c.online ? 'bg-rose-500' : 'bg-slate-500')} />
-                  {c.online ? 'LIVE' : 'OFFLINE'} · {c.name}
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <>
+          {spaces.length > 1 && (
+            <div className="mb-5 flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+              {[{ id: 'all' as const, name: 'All spaces' }, ...spaces].map((s) => (
+                <button key={s.id} onClick={() => setSpaceFilter(s.id)} className={clsx('shrink-0 rounded-xl px-3 py-2 text-xs ring-1 ring-inset', spaceFilter === s.id ? 'bg-white/10 text-white ring-white/20' : 'text-slate-400 ring-white/10 hover:text-white')}>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="space-y-8">
+            {groupCameras(cams, spaces)
+              .filter((g) => spaceFilter === 'all' || g.space?.id === spaceFilter)
+              .map((g) => (
+                <section key={g.space?.id ?? 'none'}>
+                  <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-200">
+                    <Building2 className="size-4 text-brand-300" /> {g.space?.name ?? 'Cameras without a room'}
+                  </h2>
+                  <div className="space-y-5">
+                    {g.rooms.map((r) => (
+                      <div key={r.name}>
+                        {g.space && <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{r.name}</p>}
+                        <div className={clsx('grid gap-3 sm:grid-cols-2', r.cams.length > 4 && 'xl:grid-cols-3')}>
+                          {r.cams.map((c) => (
+                            <Link key={c.id} to={`/app/live/${c.id}`} className="card overflow-hidden">
+                              <div className="relative">
+                                <LiveView cameraId={c.id} className="aspect-video" />
+                                <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
+                                  <span className={clsx('size-1.5 rounded-full', c.online ? 'bg-rose-500' : 'bg-slate-500')} />
+                                  {c.online ? 'LIVE' : 'OFFLINE'} · {c.name}
+                                  {c.movable && <Footprints className="size-3 text-sky-300" />}
+                                </span>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+          </div>
+        </>
       )}
     </div>
   )
+}
+
+type Group = { space: Space | null; rooms: { name: string; cams: Camera[] }[] }
+
+/** Cameras grouped by space, then by room. */
+function groupCameras(cams: Camera[], spaces: Space[]): Group[] {
+  const out: Group[] = []
+  for (const s of spaces) {
+    const inSpace = cams.filter((c) => c.space_id === s.id)
+    if (!inSpace.length) continue
+    const rooms = new Map<string, Camera[]>()
+    for (const c of inSpace) rooms.set(c.zone_name ?? '', [...(rooms.get(c.zone_name ?? '') ?? []), c])
+    out.push({ space: s, rooms: [...rooms].sort(([a], [b]) => a.localeCompare(b)).map(([name, list]) => ({ name, cams: list })) })
+  }
+  const loose = cams.filter((c) => c.space_id === null)
+  if (loose.length) out.push({ space: null, rooms: [{ name: '', cams: loose }] })
+  return out
 }
 
 function Single({ cam, cams }: { cam: Camera; cams: Camera[] }) {
@@ -54,7 +103,10 @@ function Single({ cam, cams }: { cam: Camera; cams: Camera[] }) {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold text-white">{cam.name}</h1>
-          <p className="text-sm text-slate-400">{cam.zone_name ?? 'No zone assigned'}</p>
+          <p className="text-sm text-slate-400">
+            {cam.zone_name ? `${cam.space_name ? `${cam.space_name} › ` : ''}${cam.zone_name}` : 'No room assigned'}
+            {cam.movable && ' · movable, room detected automatically'}
+          </p>
         </div>
         <Badge tone={cam.online ? 'green' : 'slate'} dot>{cam.online ? 'Live' : 'Offline'}</Badge>
         <Button variant="secondary" size="sm" icon={<Maximize2 className="size-3.5" />} onClick={() => box.current?.requestFullscreen?.()}>
