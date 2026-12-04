@@ -32,7 +32,8 @@ export function Privacy() {
         <li><b>Billing data</b>: your subscription status. Card details are handled by Stripe and never reach our servers.</li>
         <li><b>Camera data</b>: live video frames, recordings and snapshots from cameras you pair.</li>
         <li><b>Face data</b>: photos of people you enrol and numeric face descriptors computed from them and from faces seen by your cameras. These are biometric data.</li>
-        <li><b>Activity logs</b>: when recognised and unknown people entered and left each zone, and alerts.</li>
+        <li><b>Activity logs</b>: when recognised and unknown people entered and left each room, and alerts.</li>
+        <li><b>Room fingerprints</b>: small colour and edge summaries of what each camera sees, used to recognise which room a movable camera is in. They are not images and cannot be turned back into one.</li>
       </ul>
       <h2>How we use it</h2>
       <ul>

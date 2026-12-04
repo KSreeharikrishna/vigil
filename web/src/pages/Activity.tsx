@@ -1,7 +1,7 @@
 import { Download, History, LogIn, LogOut } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Avatar, Badge, Button, Card, Empty, Loading, Modal, PageHeader } from '../components/ui'
-import { qs, type Person, type Visit, type Zone } from '../lib/api'
+import { qs, type Person, type Space, type Visit, type Zone } from '../lib/api'
 import { dayLabel, fmtFull, fmtTime, since } from '../lib/format'
 import { useFetch, useLiveEvent } from '../lib/state'
 
@@ -16,6 +16,7 @@ export default function Activity() {
   const [open, setOpen] = useState<Visit | null>(null)
   const { data: people } = useFetch<Person[]>('/api/people')
   const { data: zones } = useFetch<Zone[]>('/api/zones')
+  const { data: spaces } = useFetch<Space[]>('/api/spaces')
 
   const range = useMemo(() => {
     if (!date) return {}
@@ -24,7 +25,8 @@ export default function Activity() {
     end.setDate(end.getDate() + 1)
     return { start: start.toISOString(), end: end.toISOString() }
   }, [date])
-  const filters = { ...range, person_id: person, zone_id: zone, status }
+  // "s12" filters by a whole space, "z34" by one room.
+  const filters = { ...range, person_id: person, space_id: zone.startsWith('s') ? zone.slice(1) : '', zone_id: zone.startsWith('z') ? zone.slice(1) : '', status }
   const query = qs({ ...filters, limit: PAGE, offset: page * PAGE })
   const { data, loading, reload } = useFetch<{ total: number; items: Visit[] }>(`/api/visits${query}`)
   useLiveEvent((e) => (e.type === 'visit_started' || e.type === 'visit_ended') && page === 0 && reload())
@@ -49,7 +51,7 @@ export default function Activity() {
     <div>
       <PageHeader
         title="Entry & exit log"
-        subtitle="Every time someone is seen in a zone: when they arrived and when they left."
+        subtitle="Every time someone is seen in a room: when they arrived and when they left."
         actions={
           <a href={`/api/visits.csv${qs(filters)}`}>
             <Button variant="secondary" icon={<Download className="size-4" />}>Export CSV</Button>
@@ -62,15 +64,20 @@ export default function Activity() {
           <option value="">Everyone</option>
           {people?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <select className="input" value={zone} onChange={set(setZone)} aria-label="Zone">
-          <option value="">All zones</option>
-          {zones?.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+        <select className="input" value={zone} onChange={set(setZone)} aria-label="Space or room">
+          <option value="">All spaces and rooms</option>
+          {spaces?.map((s) => (
+            <optgroup key={s.id} label={s.name}>
+              <option value={`s${s.id}`}>All of {s.name}</option>
+              {zones?.filter((z) => z.space_id === s.id).map((z) => <option key={z.id} value={`z${z.id}`}>{z.name}</option>)}
+            </optgroup>
+          ))}
         </select>
         <select className="input" value={status} onChange={set(setStatus)} aria-label="Status">
           <option value="">All visits</option>
           <option value="inside">Still inside</option>
           <option value="authorized">Authorised</option>
-          <option value="violation">Not allowed in zone</option>
+          <option value="violation">Not allowed in room</option>
           <option value="unknown">Unknown people</option>
         </select>
       </Card>
@@ -154,7 +161,7 @@ export default function Activity() {
           <div>
             {open.snapshot_url && <img src={open.snapshot_url} alt="" className="mb-4 w-full rounded-xl ring-1 ring-white/10" />}
             <dl className="grid grid-cols-2 gap-3 text-sm">
-              <Field k="Zone" v={open.zone_name ?? '—'} />
+              <Field k="Room" v={open.zone_name ?? '—'} />
               <Field k="Camera" v={open.camera_name ?? '—'} />
               <Field k="Entered" v={fmtFull(open.entered_at)} />
               <Field k="Left" v={open.exited_at ? fmtFull(open.exited_at) : 'Still inside'} />

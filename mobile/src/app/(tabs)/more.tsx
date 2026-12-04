@@ -11,9 +11,9 @@ export default function More() {
   const { user, signOut } = useSession()
   const items: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }[] = [
     { icon: 'film-outline', label: 'Recordings', sub: 'Play back recorded footage', onPress: () => router.push('/recordings') },
-    { icon: 'people-outline', label: 'People', sub: 'Enrolled faces and their zones', onPress: () => router.push('/people') },
+    { icon: 'people-outline', label: 'People', sub: 'Enrolled faces and their rooms', onPress: () => router.push('/people') },
     { icon: 'phone-portrait-outline', label: 'Use this phone as a camera', sub: 'Opens the camera page; pair it with a code', onPress: () => WebBrowser.openBrowserAsync(`${getBaseUrl()}/camera`) },
-    { icon: 'globe-outline', label: 'Open the website', sub: 'Manage cameras, zones and people', onPress: () => WebBrowser.openBrowserAsync(`${getBaseUrl()}/app`) },
+    { icon: 'globe-outline', label: 'Open the website', sub: 'Manage spaces, rooms, cameras and people', onPress: () => WebBrowser.openBrowserAsync(`${getBaseUrl()}/app`) },
   ]
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 700, width: '100%', alignSelf: 'center' }}>

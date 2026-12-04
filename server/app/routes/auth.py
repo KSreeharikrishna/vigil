@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from .. import storage
 from ..config import get_settings
-from ..db import LoginCode, User, Zone, get_db, utcnow
+from ..db import LoginCode, Space, User, Zone, get_db, utcnow
 from ..recognition import recognizer
 from ..security import (
     SESSION_COOKIE,
@@ -53,7 +53,10 @@ def upsert_user(db: Session, sub: str, email: str, name: str, picture: str) -> U
         user = User(google_sub=sub, email=email, name=name or email.split("@")[0], picture=picture)
         db.add(user)
         db.flush()
-        db.add(Zone(owner_id=user.id, name="Main entrance", color="#6366f1"))
+        home = Space(owner_id=user.id, name="Home")
+        db.add(home)
+        db.flush()
+        db.add(Zone(owner_id=user.id, space_id=home.id, name="Main entrance", color="#6366f1"))
     else:
         user.email, user.name, user.picture = email, name or user.name, picture or user.picture
     db.commit()

@@ -1,4 +1,4 @@
-import { ArrowRight, Bell, Check, Clock, Film, Lock, MapPinned, ScanFace, Smartphone } from 'lucide-react'
+import { ArrowRight, Bell, Building2, Check, Clock, Film, Lock, MapPinned, ScanFace, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Logo } from '../components/Logo'
 import type { Plan } from '../lib/api'
@@ -6,8 +6,9 @@ import { useAuth, useFetch } from '../lib/state'
 
 const features = [
   { icon: ScanFace, title: 'Knows who is at the door', body: 'Enrol your family, staff or tenants once. Every face on camera is named, or flagged as unknown, in real time.' },
-  { icon: MapPinned, title: 'Per-zone access rules', body: 'Allow each person into specific areas only. Step into the server room without clearance and you get an alert.' },
-  { icon: Bell, title: 'Instant intruder alerts', body: 'Unknown faces and zone violations reach your phone and browser in seconds, with a snapshot.' },
+  { icon: MapPinned, title: 'Per-room access rules', body: 'Allow each person into specific rooms only. Step into the server room without clearance and you get an alert.' },
+  { icon: Building2, title: 'Houses, rooms and roaming cameras', body: 'Group cameras by room and rooms by house or office. Carry a phone camera to another room and it works out where it is.' },
+  { icon: Bell, title: 'Instant intruder alerts', body: 'Unknown faces and restricted-room visits reach your phone and browser in seconds, with a snapshot.' },
   { icon: Clock, title: 'Entry and exit log', body: 'Who came in, where, when they arrived and when they left. Filter, search and export to CSV.' },
   { icon: Film, title: 'Live and recorded footage', body: 'Watch every camera live, or scrub through recordings from the website or the mobile app.' },
   { icon: Smartphone, title: 'Any device is a camera', body: 'Turn a spare phone, laptop or PC webcam into a smart camera by scanning a QR code. No hardware to buy.' },

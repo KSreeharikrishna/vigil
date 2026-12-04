@@ -72,6 +72,7 @@ export type LiveEvent =
   | { type: 'alert'; alert: Pick<Alert, 'id' | 'kind' | 'message' | 'camera_id' | 'zone_id' | 'person_id' | 'created_at'> }
   | { type: 'visit_started' | 'visit_ended'; visit: { id: number; label: string; authorized: boolean; zone_name: string | null } }
   | { type: 'camera_status'; camera_id: number; online: boolean }
+  | { type: 'camera_placement'; camera_id: number; zone_id: number | null; placement: string; placed_by: string; moved?: boolean }
 
 type EventsState = { subscribe: (fn: (e: LiveEvent) => void) => () => void; connected: boolean; unread: number; setUnread: (n: number) => void }
 const EventsCtx = createContext<EventsState>(null!)

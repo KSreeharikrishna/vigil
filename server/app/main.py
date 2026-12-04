@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta, timezone
@@ -13,10 +14,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from . import storage
 from .billing_plans import PLANS
 from .config import get_settings
-from .db import Recording, SessionLocal, User, init_db, utcnow
+from .db import Camera, Recording, SessionLocal, User, init_db, utcnow
 from .hub import hub
+from .placement import placement
 from .recognition import close_orphan_visits, recognizer
 from .routes import activity, agent, auth, billing, manage
+from .routes.serializers import camera_out
 
 log = logging.getLogger("vigil")
 
@@ -48,6 +51,10 @@ async def _background() -> None:
         try:
             for owner_id, ev in await asyncio.to_thread(_sweep):
                 hub.publish(owner_id, ev)
+            for owner_id, ev in await asyncio.to_thread(_place, dict(hub.latest_frame), hub.faces_recent()):
+                hub.publish(owner_id, ev)
+                if ev.get("type") == "camera_placement":
+                    await _tell_agent(owner_id, ev)
             if tick % 1200 == 1:  # about hourly
                 await asyncio.to_thread(_retention)
         except Exception:  # noqa: BLE001
@@ -60,6 +67,30 @@ def _sweep() -> list[tuple[int, dict]]:
         return recognizer.sweep(db)
     finally:
         db.close()
+
+
+def _place(frames, faces_recent) -> list[tuple[int, dict]]:
+    db = SessionLocal()
+    try:
+        return placement.tick(db, frames, faces_recent)
+    finally:
+        db.close()
+
+
+async def _tell_agent(owner_id: int, ev: dict) -> None:
+    """Let the camera's own screen show its new room."""
+    ws = hub.online.get((owner_id, ev["camera_id"]))
+    if ws is None:
+        return
+    db = SessionLocal()
+    try:
+        cam = db.get(Camera, ev["camera_id"])
+        info = camera_out(cam) if cam else None
+    finally:
+        db.close()
+    if info:
+        with suppress(Exception):
+            await ws.send_text(json.dumps({"type": "config", "camera": info}))
 
 
 def create_app() -> FastAPI:

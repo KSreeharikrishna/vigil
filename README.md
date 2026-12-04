@@ -4,10 +4,12 @@ Face-recognition surveillance for homes and small businesses, sold as a subscrip
 
 * **Any device is a camera.** Phones, tablets, laptops and PC webcams become cameras by opening one web page and scanning a QR code.
 * **Knows who is there.** The subscriber enrols people with a few photos. Every face on camera is named, or flagged as unknown.
-* **Per-zone access.** Each camera watches a zone (Front door, Office, Server room…). Each person is allowed in some zones only.
-* **Alerts.** An unknown face (intruder) or a known person in a zone they're not allowed in raises an alert with a snapshot, live in the website and the app.
-* **Entry and exit log.** Who was seen, in which zone, when they arrived and when they left. Filter and export to CSV.
+* **Spaces, rooms and cameras.** Group cameras by room, and rooms by space (a house, office or site). Each person is allowed in some rooms only.
+* **Movable cameras find their room.** Mark a phone or laptop camera as movable. When it is set down in another room, Vigil recognises the room from the view and moves the camera there.
+* **Alerts.** An unknown face (intruder) or a known person in a room they're not allowed in raises an alert with a snapshot, live in the website and the app.
+* **Entry and exit log.** Who was seen, in which room, when they arrived and when they left. Filter and export to CSV.
 * **Live and recorded footage** on the website and in the mobile app.
+* **Plans:** Basic (up to 20 cameras), Pro (up to 50) and Industrial (unlimited).
 * **Google sign-in, Stripe subscriptions, and strict per-subscriber isolation** of cameras, faces, logs and footage.
 
 ![Landing page](docs/screenshots/landing.png)
@@ -93,7 +95,7 @@ The mobile app uses the same web client. The server runs the OAuth flow and send
 
 ### 2. Stripe subscriptions (test mode first)
 
-1. In the [Stripe dashboard](https://dashboard.stripe.com/test/products), in **test mode**, create three products with a **recurring monthly price**: Starter ($9), Pro ($29) and Business ($79). Copy each **price ID** (`price_…`).
+1. In the [Stripe dashboard](https://dashboard.stripe.com/test/products), in **test mode**, create three products with a **recurring monthly price**: Basic ($9, up to 20 cameras), Pro ($29, up to 50 cameras) and Industrial ($79, unlimited cameras). Put their price IDs in `VIGIL_STRIPE_PRICE_STARTER`, `VIGIL_STRIPE_PRICE_PRO` and `VIGIL_STRIPE_PRICE_BUSINESS` respectively. Copy each **price ID** (`price_…`).
 2. Under **Developers → API keys**, copy the **secret key** (`sk_test_…`).
 3. Under **Developers → Webhooks**, add the endpoint **`<VIGIL_PUBLIC_URL>/api/billing/webhook`** with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Copy its **signing secret** (`whsec_…`). For local testing, use `stripe listen --forward-to localhost:8000/api/billing/webhook` instead, which prints a `whsec_…`.
 4. Turn on the **Customer portal** (Settings → Billing → Customer portal) so subscribers can change or cancel plans.

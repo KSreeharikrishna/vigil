@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View 
 import { LiveFeed } from '../../components/LiveFeed'
 import { AlertItem } from '../../components/rows'
 import { Avatar, Badge, Card, Empty, Loading, s, SectionTitle } from '../../components/ui'
-import { mediaUrl, type Camera, type Overview } from '../../lib/api'
+import { mediaUrl, roomLabel, type Camera, type Overview } from '../../lib/api'
 import { since } from '../../lib/format'
 import { useFetch, useLiveEvent, useSession } from '../../lib/session'
 import { colors } from '../../lib/theme'
@@ -57,7 +57,7 @@ export default function Home() {
                     <View style={[s.row, { justifyContent: 'space-between' }]}>
                       <View>
                         <Text style={s.title}>{c.name}</Text>
-                        <Text style={s.sub}>{c.zone_name ?? 'No zone'}</Text>
+                        <Text style={s.sub}>{roomLabel(c)}</Text>
                       </View>
                       <Badge tone={c.online ? 'green' : 'slate'}>{c.online ? 'Live' : 'Offline'}</Badge>
                     </View>

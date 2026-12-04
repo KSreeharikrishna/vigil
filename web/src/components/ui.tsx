@@ -15,7 +15,7 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, classN
       {...rest}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30',
+        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30',
         size === 'sm' && 'h-8 px-3 text-xs',
         size === 'md' && 'h-10 px-4 text-sm',
         size === 'lg' && 'h-12 px-6 text-base',
@@ -42,6 +42,8 @@ const tones = {
   amber: 'bg-amber-500/10 text-amber-300 ring-amber-500/25',
   red: 'bg-rose-500/10 text-rose-300 ring-rose-500/25',
   brand: 'bg-brand-500/10 text-brand-300 ring-brand-500/25',
+  blue: 'bg-sky-500/10 text-sky-300 ring-sky-500/25',
+  violet: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
 }
 
 export function Badge({ tone = 'slate', children, dot, className }: { tone?: keyof typeof tones; children: ReactNode; dot?: boolean; className?: string }) {

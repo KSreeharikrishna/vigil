@@ -50,7 +50,7 @@ export default function Overview() {
                   <div className="flex items-center justify-between px-4 py-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-white">{c.name}</p>
-                      <p className="truncate text-xs text-slate-500">{c.zone_name ?? 'No zone'}</p>
+                      <p className="truncate text-xs text-slate-500">{c.zone_name ? `${c.space_name ? `${c.space_name} › ` : ''}${c.zone_name}` : 'No room'}</p>
                     </div>
                     <Badge tone={c.online ? 'green' : 'slate'} dot>{c.online ? 'Live' : 'Offline'}</Badge>
                   </div>

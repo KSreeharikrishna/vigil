@@ -12,11 +12,28 @@ export type User = {
   plan_name: string | null
   subscribed: boolean
   subscription_status: string
-  limits: { cameras: number; people: number; retention_days: number } | null
+  limits: { spaces: number | null; cameras: number | null; people: number; retention_days: number } | null
 }
-export type Camera = { id: number; name: string; zone_id: number | null; zone_name: string | null; online: boolean; paired: boolean; last_seen_at: string | null; record_mode: string }
+export type Camera = {
+  id: number
+  name: string
+  zone_id: number | null
+  zone_name: string | null
+  space_id: number | null
+  space_name: string | null
+  movable: boolean
+  placement: 'placed' | 'unsure' | 'none'
+  placed_by: 'user' | 'auto'
+  online: boolean
+  paired: boolean
+  last_seen_at: string | null
+  record_mode: string
+}
+export type Space = { id: number; name: string; address: string; rooms: number; cameras: number }
+/** "Home › Kitchen", or the room alone. */
+export const roomLabel = (c: { zone_name: string | null; space_name?: string | null }) => (c.zone_name ? `${c.space_name ? `${c.space_name} › ` : ''}${c.zone_name}` : 'No room')
 export type Person = { id: number; name: string; role: string; photo_url: string | null; zone_ids: number[]; faces: number }
-export type Zone = { id: number; name: string; color: string }
+export type Zone = { id: number; name: string; color: string; space_id: number | null; space_name: string | null }
 export type Visit = {
   id: number
   person_id: number | null
@@ -33,7 +50,7 @@ export type Visit = {
 }
 export type Alert = {
   id: number
-  kind: 'intruder' | 'zone_violation' | 'camera_offline'
+  kind: 'intruder' | 'zone_violation' | 'camera_offline' | 'camera_moved' | 'camera_lost'
   message: string
   camera_id: number | null
   camera_name: string | null

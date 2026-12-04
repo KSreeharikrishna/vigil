@@ -3,7 +3,7 @@ import { ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { LiveFeed } from '../../components/LiveFeed'
 import { VisitItem } from '../../components/rows'
 import { Badge, Card, Loading, s, SectionTitle } from '../../components/ui'
-import type { Camera, Visit } from '../../lib/api'
+import { roomLabel, type Camera, type Visit } from '../../lib/api'
 import { useFetch, useLiveEvent } from '../../lib/session'
 import { colors } from '../../lib/theme'
 
@@ -30,7 +30,7 @@ export default function CameraScreen() {
           <View style={[s.row, { paddingHorizontal: wide ? 0 : 16 }]}>
             <View style={{ flex: 1 }}>
               <Text style={[s.title, { fontSize: 18 }]}>{cam?.name}</Text>
-              <Text style={s.sub}>{cam?.zone_name ?? 'No zone'}</Text>
+              <Text style={s.sub}>{cam ? roomLabel(cam) : ''}{cam?.movable ? ' · movable' : ''}</Text>
             </View>
             <Badge tone={cam?.online ? 'green' : 'slate'}>{cam?.online ? 'Live' : 'Offline'}</Badge>
           </View>

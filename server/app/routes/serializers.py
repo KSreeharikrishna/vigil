@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ..billing_plans import PLANS
-from ..db import Alert, Camera, Person, Recording, User, Visit, Zone
+from ..billing_plans import plans
+from ..db import Alert, Camera, Person, Recording, Space, User, Visit, Zone
 from ..hub import hub
 from ..security import media_url
 
@@ -13,24 +13,34 @@ def iso(d: datetime | None) -> str | None:
 
 
 def user_out(u: User) -> dict:
-    plan = PLANS.get(u.plan)
+    plan = plans().get(u.plan)
     return {
         "id": u.id, "email": u.email, "name": u.name, "picture": u.picture,
         "plan": u.plan, "plan_name": plan["name"] if plan else None,
         "subscription_status": u.subscription_status, "subscribed": u.is_subscribed,
         "current_period_end": iso(u.current_period_end),
-        "limits": {k: plan[k] for k in ("cameras", "people", "retention_days")} if plan else None,
+        "limits": {k: plan[k] for k in ("spaces", "cameras", "people", "retention_days")} if plan else None,
     }
 
 
+def space_out(s: Space, rooms: int = 0, cameras: int = 0) -> dict:
+    return {"id": s.id, "name": s.name, "address": s.address, "rooms": rooms, "cameras": cameras,
+            "created_at": iso(s.created_at)}
+
+
 def zone_out(z: Zone) -> dict:
-    return {"id": z.id, "name": z.name, "color": z.color, "alert_unknown": z.alert_unknown}
+    return {"id": z.id, "name": z.name, "color": z.color, "alert_unknown": z.alert_unknown,
+            "space_id": z.space_id, "space_name": z.space.name if z.space else None}
 
 
 def camera_out(c: Camera) -> dict:
     return {
         "id": c.id, "name": c.name, "zone_id": c.zone_id,
         "zone_name": c.zone.name if c.zone else None,
+        "space_id": c.zone.space_id if c.zone else None,
+        "space_name": c.zone.space.name if c.zone and c.zone.space else None,
+        "movable": c.movable, "placement": c.placement if c.zone_id else "none",
+        "placed_by": c.placed_by, "placed_at": iso(c.placed_at),
         "record_mode": c.record_mode, "device_info": c.device_info,
         "paired": c.token_hash is not None, "online": hub.camera_online(c.owner_id, c.id),
         "last_seen_at": iso(c.last_seen_at), "created_at": iso(c.created_at),

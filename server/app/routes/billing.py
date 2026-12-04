@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..billing_plans import PLANS, plan_for_price, price_id
+from ..billing_plans import plans as plan_table
 from ..config import get_settings
 from ..db import StripeEvent, User, get_db
 from ..security import current_user
@@ -27,7 +28,7 @@ def client() -> stripe.StripeClient:
 
 @router.get("/plans")
 def plans():
-    return [{"id": k, **v} for k, v in PLANS.items()]
+    return [{"id": k, **v} for k, v in plan_table().items()]
 
 
 class CheckoutIn(BaseModel):

@@ -8,8 +8,10 @@ import { Avatar, Badge, s } from './ui'
 
 const meta = {
   intruder: { label: 'Intruder', icon: 'shield-outline', color: colors.red, bg: colors.redSoft },
-  zone_violation: { label: 'Restricted zone', icon: 'warning-outline', color: colors.amber, bg: colors.amberSoft },
+  zone_violation: { label: 'Restricted room', icon: 'warning-outline', color: colors.amber, bg: colors.amberSoft },
   camera_offline: { label: 'Camera offline', icon: 'cloud-offline-outline', color: colors.muted, bg: colors.surface2 },
+  camera_moved: { label: 'Camera moved', icon: 'navigate-outline', color: colors.sky, bg: colors.skySoft },
+  camera_lost: { label: 'Choose a room', icon: 'help-circle-outline', color: colors.violet, bg: colors.violetSoft },
 } as const
 
 export function AlertItem({ alert, compact, onPress, onAck }: { alert: Alert; compact?: boolean; onPress?: () => void; onAck?: () => void }) {

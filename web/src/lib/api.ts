@@ -1,4 +1,5 @@
-export type Limits = { cameras: number; people: number; retention_days: number }
+/** null means unlimited */
+export type Limits = { spaces: number | null; cameras: number | null; people: number; retention_days: number }
 export type User = {
   id: number
   email: string
@@ -11,12 +12,20 @@ export type User = {
   current_period_end: string | null
   limits: Limits | null
 }
-export type Zone = { id: number; name: string; color: string; alert_unknown: boolean }
+export type Space = { id: number; name: string; address: string; rooms: number; cameras: number; created_at: string }
+export type Zone = { id: number; name: string; color: string; alert_unknown: boolean; space_id: number | null; space_name: string | null }
+export type Placement = 'placed' | 'unsure' | 'none'
 export type Camera = {
   id: number
   name: string
   zone_id: number | null
   zone_name: string | null
+  space_id: number | null
+  space_name: string | null
+  movable: boolean
+  placement: Placement
+  placed_by: 'user' | 'auto'
+  placed_at: string | null
   record_mode: 'continuous' | 'off'
   device_info: string
   paired: boolean
@@ -51,7 +60,7 @@ export type Visit = {
   snapshot_url: string | null
   person_photo_url: string | null
 }
-export type AlertKind = 'intruder' | 'zone_violation' | 'camera_offline'
+export type AlertKind = 'intruder' | 'zone_violation' | 'camera_offline' | 'camera_moved' | 'camera_lost'
 export type Alert = {
   id: number
   kind: AlertKind
@@ -103,7 +112,8 @@ export type Plan = {
   id: string
   name: string
   price: number
-  cameras: number
+  spaces: number | null
+  cameras: number | null
   people: number
   retention_days: number
   features: string[]

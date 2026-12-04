@@ -49,10 +49,7 @@ def test_subscription_gates_surveillance(app):
     assert c.get("/api/cameras").status_code == 402
     assert c.post("/api/billing/checkout", json={"plan": "starter"}).json()["user"]["subscribed"]
     assert c.get("/api/cameras").status_code == 200
-    # Starter allows 2 cameras
-    make_camera(c, "a")
-    make_camera(c, "b")
-    assert c.post("/api/cameras", json={"name": "c"}).status_code == 402
+    make_camera(c, "a")  # plan limits are covered in test_spaces.test_plan_limits
     # Cancelling demo subscription locks it again
     c.post("/api/billing/portal")
     assert c.get("/api/cameras").status_code == 402

@@ -31,6 +31,15 @@ flowchart LR
 4. A visit's exit time is the last time the face was seen. It is closed once nobody has seen it for `VIGIL_EXIT_AFTER_SECONDS`. Presence is tracked per zone, so two cameras on one zone produce one visit.
 5. The result goes back to the camera page and the live viewers (boxes and names), and events (`visit_started`, `visit_ended`, `alert`, `camera_status`) go to the account's event socket. The website shows toasts and browser notifications, and the app shows banners with haptics.
 
+## Spaces, rooms and movable cameras
+
+* A **space** (house, office, site) holds **rooms**. In the code and API a room is a `Zone`, so access rules (`person_zones`), visits and alerts are all per room. Each camera watches one room.
+* Every 3 s the server takes the latest frame of each online camera and makes a **scene fingerprint** (`server/app/scene.py`): a soft-binned hue/saturation histogram, an exposure-normalised brightness histogram, a 4×3 grid of mean chromaticity and 2×2 edge-orientation histograms. About 120 numbers, no image is kept.
+* Cameras placed in a room teach the system what it looks like: their fingerprints are stored as `RoomPrint`s (a few per camera, refreshed every 10 minutes when the view changes, e.g. with daylight). Setting a camera's room by hand, or pressing "Still here", learns the current view straight away.
+* A **movable** camera is compared with every room of the same account (`server/app/placement.py`). When its view is steady (consecutive samples alike) and has matched one other room clearly (score ≥ 0.62 and 0.06 ahead of the next room) for 4 samples in a row, about 12 s, it is moved there and a `camera_moved` notice is sent. If the phone reports being picked up (accelerometer), 2 samples are enough. Samples with faces in view are skipped so people walking past don't count.
+* If the view matches no room, the camera keeps its room, is marked "Room unclear" and a `camera_lost` notice asks the subscriber to choose the room, which then teaches the new place. Fixed cameras are never moved automatically.
+* Limits: rooms that look alike (same paint, same furniture) can't be told apart, and the camera then stays where it is. Fingerprints only use one account's rooms, so another subscriber's identical-looking room never affects your cameras.
+
 ## Tenancy and isolation
 
 * Every tenant-owned table has `owner_id`. Every lookup by id goes through `tenancy.owned()`, which returns 404 for another account's rows, so ids can't even be probed.

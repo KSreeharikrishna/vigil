@@ -7,7 +7,7 @@ from typing import TypeVar
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from .db import Camera, Person, User, Zone
+from .db import Camera, Person, Space, User, Zone
 
 T = TypeVar("T")
 
@@ -22,7 +22,17 @@ def owned(db: Session, model: type[T], obj_id: int | None, user: User) -> T:
 
 
 def zone_names(db: Session, user: User) -> dict[int, str]:
-    return {z.id: z.name for z in db.query(Zone).filter(Zone.owner_id == user.id)}
+    """Room labels. With more than one space, rooms read "Space › Room"."""
+    spaces = {s.id: s.name for s in db.query(Space).filter(Space.owner_id == user.id)}
+    zones = db.query(Zone).filter(Zone.owner_id == user.id).all()
+    if len(spaces) > 1:
+        return {z.id: f"{spaces[z.space_id]} › {z.name}" if z.space_id in spaces else z.name
+                for z in zones}
+    return {z.id: z.name for z in zones}
+
+
+def space_of_zones(db: Session, user: User) -> dict[int, int | None]:
+    return {z.id: z.space_id for z in db.query(Zone).filter(Zone.owner_id == user.id)}
 
 
 def camera_names(db: Session, user: User) -> dict[int, str]:

@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from .. import storage
-from ..db import Alert, Camera, Person, Recording, User, Visit, get_db, utcnow
+from ..db import Alert, Camera, Person, Recording, User, Visit, Zone, get_db, utcnow
 from ..hub import hub
 from ..recognition import recognizer
 from ..security import check_media_sig, subscribed_user
@@ -34,8 +34,12 @@ def _parse_dt(v: str | None) -> datetime | None:
     return d
 
 
-def _visits_query(db: Session, user: User, start, end, person_id, zone_id, camera_id, status):
+def _visits_query(db: Session, user: User, start, end, person_id, zone_id, camera_id, status,
+                  space_id=None):
     q = db.query(Visit).filter(Visit.owner_id == user.id)
+    if space_id is not None:
+        rooms = [z.id for z in db.query(Zone.id).filter(Zone.owner_id == user.id, Zone.space_id == space_id)]
+        q = q.filter(Visit.zone_id.in_(rooms))
     if start:
         q = q.filter(Visit.entered_at >= _parse_dt(start))
     if end:
@@ -60,12 +64,12 @@ def _visits_query(db: Session, user: User, start, end, person_id, zone_id, camer
 @router.get("/visits")
 def list_visits(
     start: str | None = None, end: str | None = None, person_id: int | None = None,
-    zone_id: int | None = None, camera_id: int | None = None,
+    zone_id: int | None = None, camera_id: int | None = None, space_id: int | None = None,
     status: str | None = Query(None, pattern="^(unknown|violation|authorized|inside)$"),
     limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
     user: User = Depends(subscribed_user), db: Session = Depends(get_db),
 ):
-    q = _visits_query(db, user, start, end, person_id, zone_id, camera_id, status)
+    q = _visits_query(db, user, start, end, person_id, zone_id, camera_id, status, space_id)
     total = q.count()
     zones, cams, photos = zone_names(db, user), camera_names(db, user), person_photos(db, user)
     items = [visit_out(v, zones, cams, photos) for v in q.offset(offset).limit(limit).all()]
@@ -75,15 +79,15 @@ def list_visits(
 @router.get("/visits.csv")
 def export_visits(
     start: str | None = None, end: str | None = None, person_id: int | None = None,
-    zone_id: int | None = None, camera_id: int | None = None,
+    zone_id: int | None = None, camera_id: int | None = None, space_id: int | None = None,
     status: str | None = Query(None, pattern="^(unknown|violation|authorized|inside)$"),
     user: User = Depends(subscribed_user), db: Session = Depends(get_db),
 ):
-    q = _visits_query(db, user, start, end, person_id, zone_id, camera_id, status).limit(50000)
+    q = _visits_query(db, user, start, end, person_id, zone_id, camera_id, status, space_id).limit(50000)
     zones, cams = zone_names(db, user), camera_names(db, user)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["person", "zone", "camera", "authorized", "entered_utc", "exited_utc", "minutes"])
+    w.writerow(["person", "room", "camera", "authorized", "entered_utc", "exited_utc", "minutes"])
     for v in q:
         mins = round(((v.exited_at or v.last_seen_at) - v.entered_at).total_seconds() / 60, 1)
         w.writerow([v.label, zones.get(v.zone_id, ""), cams.get(v.camera_id, ""),

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from .. import storage
 from ..db import Camera, Recording, SessionLocal, User, get_db, utcnow
 from ..hub import Viewer, hub, pump
+from ..placement import placement
 from ..recognition import recognizer
 from ..security import camera_from_token, hash_token, new_camera_token, websocket_user
 from .serializers import camera_out
@@ -187,6 +188,8 @@ async def agent_ws(ws: WebSocket):
                 for ev in events:
                     hub.publish(owner_id, ev)
                 await ws.send_text(json.dumps({"type": "result", **overlay}))
+            elif payload.get("type") == "motion":
+                placement.motion(owner_id, camera_id)
             elif payload.get("type") == "ping":
                 await ws.send_text('{"type":"pong"}')
     except WebSocketDisconnect:
@@ -197,6 +200,7 @@ async def agent_ws(ws: WebSocket):
         if hub.online.get(key) is ws:
             del hub.online[key]
             hub.latest_frame.pop(key, None)
+            hub.faces_at.pop(key, None)
             recognizer.camera_disconnected(owner_id, camera_id)
             hub.publish(owner_id, {"type": "camera_status", "camera_id": camera_id, "online": False})
 
