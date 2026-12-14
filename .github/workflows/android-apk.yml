@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -28,7 +28,7 @@ jobs:
       run:
         working-directory: mobile
     env:
-      EXPO_PUBLIC_API_URL: ${{ vars.VIGIL_API_URL }}
+      EXPO_PUBLIC_API_URL: ${{ vars.VIGIL_API_URL || 'https://harness-agility-sandblast.ngrok-free.dev' }}
       EXPO_NO_TELEMETRY: "1"
     steps:
       # This repository uses SHA-256 object ids, which actions/checkout can't fetch yet,
@@ -114,3 +114,11 @@ jobs:
           name: vigil-android-apk
           path: dist-apk/vigil.apk
           retention-days: 30
+
+      # Attach the APK to a draft (unpublished) release so it can be downloaded directly.
+      - name: Attach APK to a draft release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-${GITHUB_RUN_NUMBER}" dist-apk/vigil.apk --draft --target "$GITHUB_SHA" --title "Vigil APK (${EXPO_PUBLIC_API_URL})" --notes "Built from ${GITHUB_SHA}" --repo "$GITHUB_REPOSITORY"
