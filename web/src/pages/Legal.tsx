@@ -74,7 +74,7 @@ export function Terms() {
         <li>Do not use the service to stalk, harass or covertly monitor anyone, or in private spaces such as bathrooms or bedrooms of others.</li>
       </ul>
       <h2>Subscriptions</h2>
-      <p>Paid plans renew monthly until cancelled. You can cancel at any time from the billing portal; access continues until the end of the paid period.</p>
+      <p>Paid plans are charged per camera and renew monthly until cancelled. When you add or remove cameras from your subscription, the change is prorated on your next invoice. You can cancel at any time from the billing portal; access continues until the end of the paid period.</p>
       <h2>Termination</h2>
       <p>We may suspend accounts that break these terms. You can delete your account at any time.</p>
       <h2>Liability</h2>

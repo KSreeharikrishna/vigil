@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ..billing_plans import plans
+from ..billing_plans import camera_limit, monthly_total, plans
 from ..db import Alert, Camera, Person, Recording, Space, User, Visit, Zone
 from ..hub import hub
 from ..security import media_url
@@ -19,7 +19,11 @@ def user_out(u: User) -> dict:
         "plan": u.plan, "plan_name": plan["name"] if plan else None,
         "subscription_status": u.subscription_status, "subscribed": u.is_subscribed,
         "current_period_end": iso(u.current_period_end),
-        "limits": {k: plan[k] for k in ("spaces", "cameras", "people", "retention_days")} if plan else None,
+        "camera_quantity": u.camera_quantity,
+        "monthly_total": monthly_total(u.plan, u.camera_quantity) if u.camera_quantity else None,
+        "limits": {"cameras": camera_limit(u.plan, u.camera_quantity),
+                   "max_cameras": plan["max_cameras"],
+                   "retention_days": plan["retention_days"]} if plan else None,
     }
 
 

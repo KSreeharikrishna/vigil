@@ -12,7 +12,9 @@ export type User = {
   plan_name: string | null
   subscribed: boolean
   subscription_status: string
-  limits: { spaces: number | null; cameras: number | null; people: number; retention_days: number } | null
+  camera_quantity: number | null
+  monthly_total: number | null
+  limits: { cameras: number | null; max_cameras: number | null; retention_days: number } | null
 }
 export type Camera = {
   id: number

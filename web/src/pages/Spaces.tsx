@@ -4,12 +4,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Button, Card, Empty, ErrorText, Loading, Modal, PageHeader, Toggle } from '../components/ui'
 import { api, type Camera, type Person, type Space, type Zone } from '../lib/api'
-import { useAuth, useFetch, useLiveEvent } from '../lib/state'
+import { useFetch, useLiveEvent } from '../lib/state'
 
 const palette = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#a855f7', '#84cc16']
 
 export default function Spaces() {
-  const { user } = useAuth()
   const { data: spaces, reload: reloadSpaces } = useFetch<Space[]>('/api/spaces')
   const { data: zones, reload: reloadZones } = useFetch<Zone[]>('/api/zones')
   const { data: cams, reload: reloadCams } = useFetch<Camera[]>('/api/cameras')
@@ -23,8 +22,6 @@ export default function Spaces() {
     reloadZones()
     reloadCams()
   }
-  const max = user?.limits?.spaces
-  const atLimit = max != null && spaces.length >= max
   const unplaced = cams.filter((c) => !c.zone_id)
 
   return (
@@ -34,10 +31,9 @@ export default function Spaces() {
         subtitle={
           <>
             A space is a house, office or site. Each space has rooms, and each camera watches one room. Movable cameras switch rooms on their own when you carry them somewhere else.
-            {max != null && ` ${spaces.length} of ${max} spaces used on your plan.`}
           </>
         }
-        actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditSpace('new')} disabled={atLimit}>Add space</Button>}
+        actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditSpace('new')}>Add space</Button>}
       />
       <div className="space-y-8">
         {spaces.map((s) => {

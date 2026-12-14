@@ -46,6 +46,9 @@ class User(Base):
     stripe_customer_id: Mapped[str | None] = mapped_column(String(64), index=True)
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(64))
     current_period_end: Mapped[datetime | None] = mapped_column(DateTime)
+    # Cameras paid for (the Stripe subscription quantity). None = subscribed before
+    # per-camera billing, which keeps the plan's full camera cap.
+    camera_quantity: Mapped[int | None] = mapped_column(Integer)
 
     @property
     def is_subscribed(self) -> bool:
@@ -247,6 +250,7 @@ def init_db(url: str) -> None:
 # Columns added after the first release. create_all() makes new tables but does not add
 # columns to existing ones, so older databases get them here.
 _NEW_COLUMNS = {
+    "users": {"camera_quantity": "INTEGER"},
     "zones": {"space_id": "INTEGER REFERENCES spaces(id) ON DELETE CASCADE"},
     "cameras": {"movable": "BOOLEAN NOT NULL DEFAULT 0",
                 "placement": "VARCHAR(16) NOT NULL DEFAULT 'placed'",

@@ -95,10 +95,10 @@ The mobile app uses the same web client. The server runs the OAuth flow and send
 
 ### 2. Stripe subscriptions (test mode first)
 
-1. In the [Stripe dashboard](https://dashboard.stripe.com/test/products), in **test mode**, create three products with a **recurring monthly price**: Basic ($9, up to 20 cameras), Pro ($29, up to 50 cameras) and Industrial ($79, unlimited cameras). Put their price IDs in `VIGIL_STRIPE_PRICE_STARTER`, `VIGIL_STRIPE_PRICE_PRO` and `VIGIL_STRIPE_PRICE_BUSINESS` respectively. Copy each **price ID** (`price_…`).
+1. In the [Stripe dashboard](https://dashboard.stripe.com/test/products), in **test mode**, create three products, each with a **recurring monthly, per-unit price** (one unit = one camera): Basic ($2 per camera, up to 20 cameras), Pro ($3 per camera, up to 50) and Industrial ($4 per camera, no cap). Vigil sets the subscription quantity to the number of cameras the subscriber chooses. Put the price IDs (`price_…`) in `VIGIL_STRIPE_PRICE_STARTER`, `VIGIL_STRIPE_PRICE_PRO` and `VIGIL_STRIPE_PRICE_BUSINESS`. The amounts shown on the site come from `server/app/billing_plans.py`, so keep the two in step.
 2. Under **Developers → API keys**, copy the **secret key** (`sk_test_…`).
 3. Under **Developers → Webhooks**, add the endpoint **`<VIGIL_PUBLIC_URL>/api/billing/webhook`** with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Copy its **signing secret** (`whsec_…`). For local testing, use `stripe listen --forward-to localhost:8000/api/billing/webhook` instead, which prints a `whsec_…`.
-4. Turn on the **Customer portal** (Settings → Billing → Customer portal) so subscribers can change or cancel plans.
+4. Turn on the **Customer portal** (Settings → Billing → Customer portal) so subscribers can change or cancel plans. Under *Subscriptions*, allow customers to switch plans and **update quantities**, and add the three per-camera prices. Subscribers can also change their camera count on Vigil's Subscription page, which prorates the change.
 5. Put the values in `server/.env` and set `VIGIL_DEMO_BILLING=0`:
    ```
    VIGIL_STRIPE_SECRET_KEY=sk_test_...

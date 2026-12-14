@@ -53,32 +53,52 @@ def test_spaces_rooms_and_cameras(alice, bob):
     assert alice.delete(f"/api/spaces/{home['id']}").status_code == 400
 
 
-def test_plan_limits(app, monkeypatch):
-    c = login(app, "carol@example.com", plan="starter")
-    limits = c.get("/api/me").json()["limits"]
-    assert limits["cameras"] == 20 and limits["spaces"] == 3
-    for i in range(2):
+def test_cameras_are_the_only_limit(app, monkeypatch):
+    c = login(app, "carol@example.com", plan="starter", cameras=3)
+    me = c.get("/api/me").json()
+    assert me["camera_quantity"] == 3 and me["monthly_total"] == 6
+    assert me["limits"] == {"cameras": 3, "max_cameras": 20, "retention_days": 7}
+    # Spaces and people are no longer limited.
+    for i in range(5):
         assert c.post("/api/spaces", json={"name": f"S{i}"}).status_code == 201
-    assert c.post("/api/spaces", json={"name": "Fourth"}).status_code == 402
-    for i in range(20):
+    for i in range(3):
         assert c.post("/api/cameras", json={"name": f"c{i}"}).status_code == 201
-    assert c.post("/api/cameras", json={"name": "c21"}).status_code == 402
+    assert c.post("/api/cameras", json={"name": "c3"}).status_code == 402
+
+    # Pay for more cameras, within the plan's cap; never fewer than are connected.
+    assert c.post("/api/billing/cameras", json={"cameras": 2}).status_code == 400
+    assert c.post("/api/billing/cameras", json={"cameras": 21}).status_code == 400
+    assert c.post("/api/billing/cameras", json={"cameras": 4}).json()["user"]["limits"]["cameras"] == 4
+    assert c.post("/api/cameras", json={"name": "c3"}).status_code == 201
+    assert c.post("/api/cameras", json={"name": "c4"}).status_code == 402
 
     plans = {p["id"]: p for p in c.get("/api/billing/plans").json()}
     assert [plans[k]["name"] for k in ("starter", "pro", "business")] == ["Basic", "Pro", "Industrial"]
-    assert plans["pro"]["cameras"] == 50 and plans["business"]["cameras"] is None
+    assert [plans[k]["price_per_camera"] for k in ("starter", "pro", "business")] == [2, 3, 4]
+    assert plans["pro"]["max_cameras"] == 50 and plans["business"]["max_cameras"] is None
+    assert "people" not in plans["pro"] and "spaces" not in plans["pro"]
 
-    d = login(app, "dan@example.com", plan="business")
-    assert d.get("/api/me").json()["limits"]["cameras"] is None
-    for i in range(55):
-        assert d.post("/api/cameras", json={"name": f"c{i}"}).status_code == 201
-
+    x = login(app, "x@example.com", plan=None)
+    assert x.post("/api/billing/checkout", json={"plan": "pro", "cameras": 51}).status_code == 400
+    assert x.post("/api/billing/checkout", json={"plan": "pro", "cameras": 0}).status_code == 422
+    d = login(app, "dan@example.com", plan="business", cameras=60)
+    assert d.get("/api/me").json()["limits"]["cameras"] == 60
     from app.config import get_settings
     monkeypatch.setenv("VIGIL_INDUSTRIAL_MAX_CAMERAS", "56")
     get_settings.cache_clear()
     assert d.get("/api/me").json()["limits"]["cameras"] == 56
-    assert d.post("/api/cameras", json={"name": "c56"}).status_code == 201
-    assert d.post("/api/cameras", json={"name": "c57"}).status_code == 402
+
+
+def test_subscriptions_from_before_per_camera_billing_keep_the_plan_cap(app):
+    from app.db import SessionLocal, User
+
+    c = login(app, "old@example.com", plan="pro")
+    db = SessionLocal()
+    db.query(User).filter(User.email == "old@example.com").update({User.camera_quantity: None})
+    db.commit()
+    db.close()
+    me = c.get("/api/me").json()
+    assert me["limits"]["cameras"] == 50 and me["monthly_total"] is None
 
 
 def test_room_labels_include_space_and_visits_filter_by_space(alice):
@@ -131,6 +151,7 @@ def test_old_database_is_upgraded(tmp_path, monkeypatch):
     s.add(dbm.Camera(owner_id=u.id, name="c", zone_id=zone.id))
     s.commit()
     assert s.query(dbm.Camera).one().movable is False
+    assert s.get(dbm.User, 1).camera_quantity is None
     s.close()
 
 
