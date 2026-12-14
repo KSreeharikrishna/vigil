@@ -73,16 +73,16 @@ export default function Landing() {
       </section>
 
       <section id="pricing" className="mx-auto max-w-6xl px-5 py-16">
-        <h2 className="text-center text-2xl font-semibold tracking-tight text-white sm:text-3xl">Simple monthly plans</h2>
-        <p className="mt-2 text-center text-slate-400">Cancel any time. Your footage and logs stay private to your account.</p>
+        <h2 className="text-center text-2xl font-semibold tracking-tight text-white sm:text-3xl">Pay per camera</h2>
+        <p className="mt-2 text-center text-slate-400">Pick a plan, then pay only for the cameras you connect. Unlimited spaces, rooms and people on every plan. Cancel any time.</p>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {(plans ?? []).map((p) => (
             <div key={p.id} className={`card relative flex flex-col p-6 ${p.id === 'pro' ? 'ring-2 ring-brand-500/60' : ''}`}>
               {p.id === 'pro' && <span className="absolute -top-3 left-6 rounded-full bg-brand-500 px-2.5 py-0.5 text-xs font-medium text-white">Most popular</span>}
               <h3 className="font-semibold text-white">{p.name}</h3>
               <p className="mt-3 text-4xl font-semibold tracking-tight text-white">
-                ${p.price}
-                <span className="text-base font-normal text-slate-400">/month</span>
+                ${p.price_per_camera}
+                <span className="text-base font-normal text-slate-400"> per camera / month</span>
               </p>
               <ul className="mt-6 flex-1 space-y-2.5 text-sm text-slate-300">
                 {p.features.map((f) => (

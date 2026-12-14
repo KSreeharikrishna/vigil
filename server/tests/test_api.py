@@ -319,7 +319,8 @@ def test_stripe_webhook_updates_subscription(app, monkeypatch):
 
     event = {"id": "evt_1", "type": "customer.subscription.updated", "data": {"object": {
         "id": "sub_1", "customer": "cus_1", "status": "active",
-        "items": {"data": [{"price": {"id": "price_pro"}, "current_period_end": 1893456000}]}}}}
+        "items": {"data": [{"price": {"id": "price_pro"}, "quantity": 12,
+                             "current_period_end": 1893456000}]}}}}
     payload = json.dumps(event)
     ts = int(time.time())
     sig = hmac.new(b"whsec_test", f"{ts}.{payload}".encode(), hashlib.sha256).hexdigest()
@@ -330,6 +331,7 @@ def test_stripe_webhook_updates_subscription(app, monkeypatch):
     assert r.status_code == 200, r.text
     me = c.get("/api/me").json()
     assert me["plan"] == "pro" and me["subscribed"] and me["current_period_end"].startswith("2030")
+    assert me["camera_quantity"] == 12 and me["limits"]["cameras"] == 12
 
 
 def test_demo_passcode(app, monkeypatch):
@@ -354,3 +356,47 @@ def test_apk_download(app, tmp_path):
     assert info["android_apk"] and info["apk_size"] == 102
     r = c.get("/download/vigil.apk")
     assert r.status_code == 200 and r.headers["content-type"] == "application/vnd.android.package-archive"
+
+
+def test_change_cameras_updates_stripe_quantity(app, monkeypatch):
+    """Changing the camera count updates the Stripe quantity, moving older subscriptions to the per-camera price."""
+    from app.config import get_settings
+    from app.db import SessionLocal, User
+    from app.routes import billing
+
+    monkeypatch.setenv("VIGIL_STRIPE_SECRET_KEY", "sk_test_dummy")
+    monkeypatch.setenv("VIGIL_STRIPE_PRICE_PRO", "price_pro_per_camera")
+    get_settings.cache_clear()
+    c = login(app, "qty@example.com", plan=None)
+    db = SessionLocal()
+    u = db.query(User).filter(User.email == "qty@example.com").one()
+    u.plan, u.subscription_status, u.stripe_subscription_id = "pro", "active", "sub_9"
+    db.commit()
+    db.close()
+    assert c.get("/api/me").json()["limits"]["cameras"] == 50  # older flat-price subscription
+
+    calls = []
+
+    class Obj(dict):
+        def to_dict(self):
+            return dict(self)
+
+    class Subs:
+        def retrieve(self, sid):
+            return Obj(id=sid, status="active", items={"data": [{"id": "si_1", "price": {"id": "price_old_flat"}, "quantity": 1}]})
+
+        def update(self, sid, params):
+            calls.append(params)
+            item = params["items"][0]
+            return Obj(id=sid, status="active", items={"data": [{"id": "si_1", "price": {"id": item["price"]}, "quantity": item["quantity"]}]})
+
+    class Client:
+        class v1:
+            subscriptions = Subs()
+
+    monkeypatch.setattr(billing, "client", lambda: Client())
+    assert c.post("/api/billing/cameras", json={"cameras": 51}).status_code == 400
+    me = c.post("/api/billing/cameras", json={"cameras": 7}).json()["user"]
+    assert calls[0]["items"] == [{"id": "si_1", "quantity": 7, "price": "price_pro_per_camera"}]
+    assert calls[0]["proration_behavior"] == "create_prorations"
+    assert me["camera_quantity"] == 7 and me["limits"]["cameras"] == 7 and me["monthly_total"] == 21

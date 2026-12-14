@@ -30,12 +30,12 @@ def app(tmp_path, monkeypatch):
     get_settings.cache_clear()
 
 
-def login(app, email, plan="pro"):
+def login(app, email, plan="pro", cameras=20):
     c = TestClient(app)
     r = c.post("/api/auth/dev-login", json={"email": email, "name": email.split("@")[0]})
     assert r.status_code == 200, r.text
     if plan:
-        assert c.post("/api/billing/checkout", json={"plan": plan}).status_code == 200
+        assert c.post("/api/billing/checkout", json={"plan": plan, "cameras": cameras}).status_code == 200
     return c
 
 

@@ -11,7 +11,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from .. import storage
-from ..billing_plans import plans
+from ..billing_plans import camera_limit
 from ..config import get_settings
 from ..db import Camera, FaceEmbedding, Person, RoomPrint, Space, User, Zone, get_db, utcnow
 from ..hub import hub
@@ -26,12 +26,10 @@ router = APIRouter(prefix="/api", tags=["manage"])
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
-def limit(user: User, key: str) -> float:
-    """The plan's limit, or infinity when the plan has none."""
-    plan = plans().get(user.plan)
-    if plan is None:
-        return 0
-    return float("inf") if plan[key] is None else plan[key]
+def camera_allowance(user: User) -> float:
+    """Cameras the subscriber pays for, or infinity when there is no limit."""
+    n = camera_limit(user.plan, user.camera_quantity)
+    return float("inf") if n is None else n
 
 
 # --- spaces (houses, offices, sites) -----------------------------------------------------
@@ -63,8 +61,6 @@ def list_spaces(user: User = Depends(subscribed_user), db: Session = Depends(get
 
 @router.post("/spaces", status_code=201)
 def create_space(body: SpaceIn, user: User = Depends(subscribed_user), db: Session = Depends(get_db)):
-    if db.query(Space).filter(Space.owner_id == user.id).count() >= limit(user, "spaces"):
-        raise HTTPException(402, "Your plan's limit on spaces is reached. Upgrade to add more.")
     s = Space(owner_id=user.id, name=body.name.strip(), address=body.address.strip())
     db.add(s)
     db.commit()
@@ -205,8 +201,9 @@ def list_cameras(user: User = Depends(subscribed_user), db: Session = Depends(ge
 
 @router.post("/cameras", status_code=201)
 def create_camera(body: CameraIn, user: User = Depends(subscribed_user), db: Session = Depends(get_db)):
-    if db.query(Camera).filter(Camera.owner_id == user.id).count() >= limit(user, "cameras"):
-        raise HTTPException(402, "Your plan's camera limit is reached. Upgrade to add more.")
+    if db.query(Camera).filter(Camera.owner_id == user.id).count() >= camera_allowance(user):
+        raise HTTPException(402, "You're using all the cameras you pay for. "
+                                 "Add cameras to your subscription to connect more.")
     if body.zone_id is not None:
         owned(db, Zone, body.zone_id, user)
     c = Camera(owner_id=user.id, name=body.name, zone_id=body.zone_id, record_mode=body.record_mode,
@@ -345,8 +342,6 @@ async def create_person(
 ):
     if not consent:
         raise HTTPException(400, "Confirm the person has agreed to face enrolment")
-    if db.query(Person).filter(Person.owner_id == user.id).count() >= limit(user, "people"):
-        raise HTTPException(402, "Your plan's people limit is reached. Upgrade to add more.")
     vecs = _parse_descriptors(descriptors)
     zones = _parse_zone_ids(db, user, zone_ids)
     data = await _read_photo(photo)

@@ -1,6 +1,7 @@
 import { Camera as CameraIcon, Check, Copy, ExternalLink, Footprints, Laptop, Pencil, Plus, QrCode, Smartphone, Trash2 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge, Button, Card, Empty, ErrorText, Loading, Modal, PageHeader, Toggle } from '../components/ui'
 import { api, type Camera, type Pairing, type Space, type Zone } from '../lib/api'
 import { ago } from '../lib/format'
@@ -37,7 +38,18 @@ export default function Cameras() {
     <div>
       <PageHeader
         title="Cameras"
-        subtitle={`Any phone, tablet, laptop or PC webcam can be a camera. ${limit === null ? `${cams.length} cameras, unlimited on your plan.` : `${cams.length} of ${limit} used on your plan.`}`}
+        subtitle={
+          <>
+            Any phone, tablet, laptop or PC webcam can be a camera.{' '}
+            {limit === null ? `${cams.length} cameras connected.` : `${cams.length} of the ${limit} cameras you pay for are connected.`}
+            {atLimit && (
+              <>
+                {' '}
+                <Link to="/app/billing" className="text-brand-300 underline">Add cameras to your subscription</Link> to connect more.
+              </>
+            )}
+          </>
+        }
         actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={atLimit}>Add camera</Button>}
       />
       {cams.length === 0 ? (

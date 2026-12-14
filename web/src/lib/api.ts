@@ -1,5 +1,5 @@
-/** null means unlimited */
-export type Limits = { spaces: number | null; cameras: number | null; people: number; retention_days: number }
+/** cameras: how many the subscriber pays for (null = no limit). max_cameras: the plan's cap (null = none). */
+export type Limits = { cameras: number | null; max_cameras: number | null; retention_days: number }
 export type User = {
   id: number
   email: string
@@ -10,6 +10,9 @@ export type User = {
   subscription_status: string
   subscribed: boolean
   current_period_end: string | null
+  /** cameras paid for; null for subscriptions from before per-camera billing */
+  camera_quantity: number | null
+  monthly_total: number | null
   limits: Limits | null
 }
 export type Space = { id: number; name: string; address: string; rooms: number; cameras: number; created_at: string }
@@ -111,10 +114,10 @@ export type Overview = {
 export type Plan = {
   id: string
   name: string
-  price: number
-  spaces: number | null
-  cameras: number | null
-  people: number
+  /** monthly price for one camera */
+  price_per_camera: number
+  /** most cameras on this plan; null = no cap */
+  max_cameras: number | null
   retention_days: number
   features: string[]
 }

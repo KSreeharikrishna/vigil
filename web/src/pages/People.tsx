@@ -4,12 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar, Badge, Button, Card, Empty, ErrorText, Loading, Modal, PageHeader } from '../components/ui'
 import { api, type Person, type Space, type Zone } from '../lib/api'
 import { descriptorFromImage, loadFaceModels, loadImage } from '../lib/face'
-import { useAuth, useFetch } from '../lib/state'
+import { useFetch } from '../lib/state'
 
 type Sample = { id: number; preview: string; blob: Blob; status: 'pending' | 'ok' | 'error'; descriptor?: number[]; error?: string }
 
 export default function People() {
-  const { user } = useAuth()
   const { data: people, reload } = useFetch<Person[]>('/api/people')
   const { data: zones } = useFetch<Zone[]>('/api/zones')
   const { data: spaces } = useFetch<Space[]>('/api/spaces')
@@ -17,14 +16,13 @@ export default function People() {
   if (!people || !zones || !spaces) return <Loading />
   const multi = spaces.length > 1
   const zoneById = new Map(zones.map((z) => [z.id, z]))
-  const limit = user?.limits?.people ?? 0
 
   return (
     <div>
       <PageHeader
         title="People"
-        subtitle={`Enrolled faces are recognised on every camera. ${people.length} of ${limit} used on your plan.`}
-        actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')} disabled={people.length >= limit}>Add person</Button>}
+        subtitle={`Enrolled faces are recognised on every camera. ${people.length} enrolled.`}
+        actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Add person</Button>}
       />
       {people.length === 0 ? (
         <Empty icon={<Users className="size-5" />} title="No one enrolled yet" body="Add the people who are allowed on site, with one to five clear photos each, and choose the rooms they may enter." action={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Add person</Button>} />
